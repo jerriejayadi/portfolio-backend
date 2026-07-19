@@ -1,0 +1,7 @@
+model Whitelist {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("whitelist")
+}
