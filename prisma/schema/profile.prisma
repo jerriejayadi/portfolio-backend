@@ -1,0 +1,26 @@
+model Profile {
+  id        String   @id @default("singleton")
+  avatarId  String?  @map("avatar_id")
+  avatar    Media?   @relation(fields: [avatarId], references: [id])
+  name      String
+  role      String
+  location  String
+  status    String
+  bio       String
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  coreStack ProfileTag[]
+
+  @@map("profile")
+}
+
+model ProfileTag {
+  profileId String  @map("profile_id")
+  profile   Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  tagId     String  @map("tag_id")
+  tag       Tag     @relation(fields: [tagId], references: [id])
+  order     Int     @default(0)
+
+  @@id([profileId, tagId])
+  @@map("profile_tags")
+}

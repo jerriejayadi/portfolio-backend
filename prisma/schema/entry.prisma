@@ -1,0 +1,57 @@
+enum EntryType {
+  PROJECT
+  LAB
+  THOUGHT
+}
+
+enum EntryStatus {
+  DELIVERED
+  ON_PROGRESS
+  BETA
+  SNIPPET
+  ESSAY
+  DRAFT
+}
+
+model Entry {
+  id          String      @id @default(uuid())
+  type        EntryType
+  title       String
+  slug        String
+  summary     String?
+  body        String?
+  status      EntryStatus
+  published   Boolean     @default(false)
+  year        Int?
+  publishedAt DateTime?   @map("published_at")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  images EntryImage[]
+  tags   EntryTag[]
+
+  @@unique([type, slug])
+  @@map("entries")
+}
+
+model EntryImage {
+  entryId String @map("entry_id")
+  entry   Entry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  mediaId String @map("media_id")
+  media   Media  @relation(fields: [mediaId], references: [id])
+  order   Int    @default(0)
+
+  @@id([entryId, mediaId])
+  @@map("entry_images")
+}
+
+model EntryTag {
+  entryId String @map("entry_id")
+  entry   Entry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  tagId   String @map("tag_id")
+  tag     Tag    @relation(fields: [tagId], references: [id])
+  order   Int    @default(0)
+
+  @@id([entryId, tagId])
+  @@map("entry_tags")
+}

@@ -1,0 +1,36 @@
+enum ExperienceStatus {
+  CURRENT
+  PAST
+}
+
+model Experience {
+  id          String           @id @default(uuid())
+  role        String
+  company     String
+  logoId      String?          @map("logo_id")
+  logo        Media?           @relation(fields: [logoId], references: [id])
+  startDate   DateTime         @map("start_date") @db.Date
+  endDate     DateTime?        @map("end_date") @db.Date
+  isCurrent   Boolean          @default(false) @map("is_current")
+  status      ExperienceStatus
+  description String?
+  published   Boolean          @default(true)
+  order       Int              @default(0)
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  tags ExperienceTag[]
+
+  @@map("experiences")
+}
+
+model ExperienceTag {
+  experienceId String     @map("experience_id")
+  experience   Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+  tagId        String     @map("tag_id")
+  tag          Tag        @relation(fields: [tagId], references: [id])
+  order        Int        @default(0)
+
+  @@id([experienceId, tagId])
+  @@map("experience_tags")
+}

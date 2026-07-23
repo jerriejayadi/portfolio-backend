@@ -1,0 +1,25 @@
+model SkillGroup {
+  id          String   @id @default(uuid())
+  name        String
+  subtitle    String?
+  description String?
+  published   Boolean  @default(true)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  tags SkillGroupTag[]
+
+  @@map("skill_groups")
+}
+
+model SkillGroupTag {
+  skillGroupId String     @map("skill_group_id")
+  skillGroup   SkillGroup @relation(fields: [skillGroupId], references: [id], onDelete: Cascade)
+  tagId        String     @map("tag_id")
+  tag          Tag        @relation(fields: [tagId], references: [id])
+  order        Int        @default(0)
+
+  @@id([skillGroupId, tagId])
+  @@map("skill_group_tags")
+}

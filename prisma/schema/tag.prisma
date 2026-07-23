@@ -1,0 +1,13 @@
+model Tag {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  slug      String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+
+  entries     EntryTag[]
+  experiences ExperienceTag[]
+  skillGroups SkillGroupTag[]
+  profiles    ProfileTag[]
+
+  @@map("tags")
+}

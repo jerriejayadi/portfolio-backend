@@ -1,0 +1,17 @@
+enum Theme {
+  DARK
+  LIGHT
+}
+
+model SiteSettings {
+  id        String   @id @default("singleton")
+  siteTitle String   @map("site_title")
+  domain    String
+  theme     Theme    @default(DARK)
+  github    String?
+  linkedin  String?
+  x         String?
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("site_settings")
+}

@@ -1,0 +1,17 @@
+model Media {
+  id         String   @id @default(uuid())
+  url        String
+  storageKey String   @map("storage_key")
+  mime       String
+  size       Int
+  width      Int?
+  height     Int?
+  alt        String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  entryImages     EntryImage[]
+  experienceLogos Experience[]
+  profileAvatars  Profile[]
+
+  @@map("media")
+}
