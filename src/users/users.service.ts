@@ -24,4 +24,12 @@ export class UsersService {
   findOne(id: string): Promise<User | null> {
     return this.prisma.user.findUnique({ where: { id } });
   }
+
+  findByGoogleId(googleId: string): Promise<User | null> {
+    return this.prisma.user.findUnique({ where: { googleId } });
+  }
+
+  updateGoogleId(id: string, googleId: string): Promise<User> {
+    return this.prisma.user.update({ where: { id }, data: { googleId } });
+  }
 }

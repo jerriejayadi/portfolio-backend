@@ -111,6 +111,20 @@ export class AuthService {
     return { success: true };
   }
 
+  async googleLogin(idToken: string, userAgent?: string) {
+    const profile = await this.googleVerifier.verify(idToken);
+    let user = await this.usersService.findByGoogleId(profile.sub);
+    if (!user) {
+      const byEmail = await this.usersService.findByEmail(profile.email);
+      if (!byEmail) {
+        throw new UnauthorizedException('No account for this Google identity');
+      }
+      user = await this.usersService.updateGoogleId(byEmail.id, profile.sub);
+    }
+    const tokens = await this.issueTokens(user, userAgent);
+    return { ...tokens, profile: toUserResponse(user) };
+  }
+
   async me(userId: string): Promise<UserResponseDto> {
     const user = await this.usersService.findOne(userId);
     if (!user) {

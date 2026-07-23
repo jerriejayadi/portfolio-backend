@@ -4,6 +4,7 @@ import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { RefreshDto } from './dto/refresh.dto';
+import { GoogleDto } from './dto/google.dto';
 import { UserResponseDto } from './dto/user-response.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { CurrentUser } from './decorators/current-user.decorator';
@@ -36,6 +37,12 @@ export class AuthController {
   @ApiResponse({ status: 401, description: 'Invalid credentials.' })
   login(@Body() loginDto: LoginDto, @Headers('user-agent') ua?: string) {
     return this.authService.login(loginDto, ua);
+  }
+
+  @Post('google')
+  @ApiOperation({ summary: 'Sign in with a Google ID token' })
+  google(@Body() dto: GoogleDto, @Headers('user-agent') ua?: string) {
+    return this.authService.googleLogin(dto.idToken, ua);
   }
 
   @Post('refresh')

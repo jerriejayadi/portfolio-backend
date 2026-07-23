@@ -77,6 +77,33 @@ describe('AuthService', () => {
     });
   });
 
+  describe('googleLogin', () => {
+    it('logs in an existing user matched by googleId', async () => {
+      google.verify.mockResolvedValue({ sub: 'g1', email: 'a@b.c' });
+      users.findByGoogleId.mockResolvedValue({ id: 'u1', email: 'a@b.c', role: 'admin' });
+      const result = await service.googleLogin('idtok');
+      expect(result.accessToken).toBe('access-jwt');
+      expect(users.updateGoogleId).not.toHaveBeenCalled();
+    });
+
+    it('links googleId to an existing user matched by email', async () => {
+      google.verify.mockResolvedValue({ sub: 'g1', email: 'a@b.c' });
+      users.findByGoogleId.mockResolvedValue(null);
+      users.findByEmail.mockResolvedValue({ id: 'u1', email: 'a@b.c', role: 'admin' });
+      users.updateGoogleId.mockResolvedValue({ id: 'u1', email: 'a@b.c', role: 'admin', googleId: 'g1' });
+      const result = await service.googleLogin('idtok');
+      expect(users.updateGoogleId).toHaveBeenCalledWith('u1', 'g1');
+      expect(result.accessToken).toBe('access-jwt');
+    });
+
+    it('rejects when no account exists for the Google email', async () => {
+      google.verify.mockResolvedValue({ sub: 'g1', email: 'new@b.c' });
+      users.findByGoogleId.mockResolvedValue(null);
+      users.findByEmail.mockResolvedValue(null);
+      await expect(service.googleLogin('idtok')).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+  });
+
   describe('logout', () => {
     it('revokes the presented refresh token', async () => {
       await service.logout('raw');

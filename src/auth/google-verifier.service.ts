@@ -1,4 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { OAuth2Client } from 'google-auth-library';
 
 export interface GoogleProfile {
   sub: string;
@@ -8,8 +10,28 @@ export interface GoogleProfile {
 
 @Injectable()
 export class GoogleVerifierService {
-  // Real implementation added in Task 4.
-  verify(_idToken: string): Promise<GoogleProfile> {
-    throw new Error('not implemented');
+  private readonly client: OAuth2Client;
+  private readonly clientId: string;
+
+  constructor(private readonly configService: ConfigService) {
+    this.clientId = this.configService.get<string>('GOOGLE_CLIENT_ID') ?? '';
+    this.client = new OAuth2Client(this.clientId);
+  }
+
+  async verify(idToken: string): Promise<GoogleProfile> {
+    let ticket;
+    try {
+      ticket = await this.client.verifyIdToken({
+        idToken,
+        audience: this.clientId,
+      });
+    } catch {
+      throw new UnauthorizedException('Invalid Google token');
+    }
+    const payload = ticket.getPayload();
+    if (!payload?.sub || !payload.email) {
+      throw new UnauthorizedException('Invalid Google token');
+    }
+    return { sub: payload.sub, email: payload.email, name: payload.name };
   }
 }
