@@ -1,10 +1,13 @@
-import { Body, Controller, Post, Headers } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Post, Headers, Get, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { RefreshDto } from './dto/refresh.dto';
 import { UserResponseDto } from './dto/user-response.dto';
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { CurrentUser } from './decorators/current-user.decorator';
+import type { JwtPayload } from './types/jwt-payload';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -39,5 +42,29 @@ export class AuthController {
   @ApiOperation({ summary: 'Rotate refresh token' })
   refresh(@Body() dto: RefreshDto, @Headers('user-agent') ua?: string) {
     return this.authService.refresh(dto.refreshToken, ua);
+  }
+
+  @Post('logout')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Revoke the current refresh-token session' })
+  logout(@Body() dto: RefreshDto) {
+    return this.authService.logout(dto.refreshToken);
+  }
+
+  @Post('logout-all')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Revoke all sessions for the current user' })
+  logoutAll(@CurrentUser() user: JwtPayload) {
+    return this.authService.logoutAll(user.sub);
+  }
+
+  @Get('me')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Current user' })
+  me(@CurrentUser() user: JwtPayload) {
+    return this.authService.me(user.sub);
   }
 }

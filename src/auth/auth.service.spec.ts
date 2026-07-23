@@ -61,4 +61,30 @@ describe('AuthService', () => {
       );
     });
   });
+
+  describe('me', () => {
+    it('returns the user response for a live user', async () => {
+      users.findOne.mockResolvedValue({
+        id: 'u1', email: 'a@b.c', name: 'A', role: 'admin', avatarUrl: null,
+      });
+      const result = await service.me('u1');
+      expect(result).toEqual({ id: 'u1', email: 'a@b.c', name: 'A', role: 'admin', avatarUrl: null });
+    });
+
+    it('throws Unauthorized when the user no longer exists', async () => {
+      users.findOne.mockResolvedValue(null);
+      await expect(service.me('gone')).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+  });
+
+  describe('logout', () => {
+    it('revokes the presented refresh token', async () => {
+      await service.logout('raw');
+      expect(sessions.revokeByToken).toHaveBeenCalledWith('raw');
+    });
+    it('logoutAll revokes every session for the user', async () => {
+      await service.logoutAll('u1');
+      expect(sessions.revokeAllForUser).toHaveBeenCalledWith('u1');
+    });
+  });
 });

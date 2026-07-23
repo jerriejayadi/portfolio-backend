@@ -100,4 +100,22 @@ export class AuthService {
     await this.sessionsService.revokeById(session.id);
     return this.issueTokens(user, userAgent);
   }
+
+  async logout(rawToken: string): Promise<{ success: true }> {
+    await this.sessionsService.revokeByToken(rawToken);
+    return { success: true };
+  }
+
+  async logoutAll(userId: string): Promise<{ success: true }> {
+    await this.sessionsService.revokeAllForUser(userId);
+    return { success: true };
+  }
+
+  async me(userId: string): Promise<UserResponseDto> {
+    const user = await this.usersService.findOne(userId);
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+    return toUserResponse(user);
+  }
 }
