@@ -1,8 +1,9 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Post, Headers } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { RefreshDto } from './dto/refresh.dto';
 import { UserResponseDto } from './dto/user-response.dto';
 
 @ApiTags('Auth')
@@ -18,8 +19,8 @@ export class AuthController {
     type: UserResponseDto,
   })
   @ApiResponse({ status: 409, description: 'Email already registered.' })
-  register(@Body() registerDto: RegisterDto) {
-    return this.authService.register(registerDto);
+  register(@Body() registerDto: RegisterDto, @Headers('user-agent') ua?: string) {
+    return this.authService.register(registerDto, ua);
   }
 
   @Post('login')
@@ -30,7 +31,13 @@ export class AuthController {
     type: UserResponseDto,
   })
   @ApiResponse({ status: 401, description: 'Invalid credentials.' })
-  login(@Body() loginDto: LoginDto) {
-    return this.authService.login(loginDto);
+  login(@Body() loginDto: LoginDto, @Headers('user-agent') ua?: string) {
+    return this.authService.login(loginDto, ua);
+  }
+
+  @Post('refresh')
+  @ApiOperation({ summary: 'Rotate refresh token' })
+  refresh(@Body() dto: RefreshDto, @Headers('user-agent') ua?: string) {
+    return this.authService.refresh(dto.refreshToken, ua);
   }
 }
