@@ -106,9 +106,9 @@ describe('AuthService', () => {
   });
 
   describe('logout', () => {
-    it('revokes the presented refresh token', async () => {
-      await service.logout('raw');
-      expect(sessions.revokeByToken).toHaveBeenCalledWith('raw');
+    it('revokes the presented refresh token scoped to the caller', async () => {
+      await service.logout('raw', 'u1');
+      expect(sessions.revokeByToken).toHaveBeenCalledWith('raw', 'u1');
     });
     it('logoutAll revokes every session for the user', async () => {
       await service.logoutAll('u1');

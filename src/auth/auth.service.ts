@@ -101,8 +101,8 @@ export class AuthService {
     return this.issueTokens(user, userAgent);
   }
 
-  async logout(rawToken: string): Promise<{ success: true }> {
-    await this.sessionsService.revokeByToken(rawToken);
+  async logout(rawToken: string, userId: string): Promise<{ success: true }> {
+    await this.sessionsService.revokeByToken(rawToken, userId);
     return { success: true };
   }
 

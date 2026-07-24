@@ -32,6 +32,9 @@ export class GoogleVerifierService {
     if (!payload?.sub || !payload.email) {
       throw new UnauthorizedException('Invalid Google token');
     }
+    if (payload.email_verified !== true) {
+      throw new UnauthorizedException('Invalid Google token');
+    }
     return { sub: payload.sub, email: payload.email, name: payload.name };
   }
 }

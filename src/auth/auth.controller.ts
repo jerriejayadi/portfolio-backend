@@ -56,8 +56,8 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Revoke the current refresh-token session' })
-  logout(@Body() dto: RefreshDto) {
-    return this.authService.logout(dto.refreshToken);
+  logout(@CurrentUser() user: JwtPayload, @Body() dto: RefreshDto) {
+    return this.authService.logout(dto.refreshToken, user.sub);
   }
 
   @Post('logout-all')

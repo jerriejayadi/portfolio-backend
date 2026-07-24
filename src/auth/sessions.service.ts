@@ -44,9 +44,9 @@ export class SessionsService {
     });
   }
 
-  async revokeByToken(rawToken: string): Promise<void> {
+  async revokeByToken(rawToken: string, userId: string): Promise<void> {
     await this.prisma.session.updateMany({
-      where: { tokenHash: hashToken(rawToken), revoked: false },
+      where: { tokenHash: hashToken(rawToken), userId, revoked: false },
       data: { revoked: true },
     });
   }

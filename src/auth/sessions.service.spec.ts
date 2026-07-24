@@ -57,6 +57,17 @@ describe('SessionsService', () => {
     expect(result).toEqual({ id: 's1', userId: 'u1' });
   });
 
+  it('revokeByToken scopes revocation to the token hash and the caller userId', async () => {
+    await service.revokeByToken('raw-token', 'u1');
+    const arg = prisma.session.updateMany.mock.calls[0][0];
+    expect(arg.where).toEqual({
+      tokenHash: hashToken('raw-token'),
+      userId: 'u1',
+      revoked: false,
+    });
+    expect(arg.data).toEqual({ revoked: true });
+  });
+
   it('revokeAllForUser marks every live session revoked', async () => {
     await service.revokeAllForUser('u1');
     const arg = prisma.session.updateMany.mock.calls[0][0];
