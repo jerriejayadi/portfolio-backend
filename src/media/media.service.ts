@@ -42,31 +42,39 @@ export class MediaService {
     page = 1,
     limit = 20,
   ): Promise<{ data: Media[]; total: number; page: number; limit: number }> {
+    const safePage = Number.isFinite(page) && page >= 1 ? Math.trunc(page) : 1;
+    const safeLimit = Number.isFinite(limit) && limit >= 1 ? Math.trunc(limit) : 20;
+    const clampedLimit = Math.min(safeLimit, 100);
     const [data, total] = await Promise.all([
       this.prisma.media.findMany({
-        skip: (page - 1) * limit,
-        take: limit,
+        skip: (safePage - 1) * clampedLimit,
+        take: clampedLimit,
         orderBy: { createdAt: 'desc' },
       }),
       this.prisma.media.count(),
     ]);
-    return { data, total, page, limit };
+    return { data, total, page: safePage, limit: clampedLimit };
   }
 
   async remove(id: string): Promise<{ success: true }> {
-    const media = await this.prisma.media.findUnique({ where: { id } });
+    const media = await this.prisma.media.findUnique({
+      where: { id },
+      select: {
+        storageKey: true,
+        _count: {
+          select: { entryImages: true, experienceLogos: true, profileAvatars: true },
+        },
+      },
+    });
     if (!media) {
       throw new NotFoundException('Media not found');
     }
-    try {
-      await this.prisma.media.delete({ where: { id } });
-    } catch (e: unknown) {
-      const code = (e as { code?: string }).code;
-      if (code === 'P2003' || code === 'P2014') {
-        throw new ConflictException('Media is still used by content');
-      }
-      throw e;
+    const inUse =
+      media._count.entryImages + media._count.experienceLogos + media._count.profileAvatars;
+    if (inUse > 0) {
+      throw new ConflictException('Media is still used by content');
     }
+    await this.prisma.media.delete({ where: { id } });
     await this.storage.delete(media.storageKey);
     return { success: true };
   }

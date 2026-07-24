@@ -61,8 +61,31 @@ describe('MediaService', () => {
     expect(result).toEqual({ data: [{ id: 'm1' }], total: 1, page: 2, limit: 5 });
   });
 
+  it('list clamps invalid/NaN/negative/huge pagination inputs to sane defaults', async () => {
+    prisma.media.findMany.mockResolvedValue([]);
+    prisma.media.count.mockResolvedValue(0);
+
+    const result1 = await service.list(NaN as any, NaN as any);
+    expect(result1.page).toBe(1);
+    expect(result1.limit).toBe(20);
+    expect(prisma.media.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ skip: 0, take: 20 }),
+    );
+
+    const result2 = await service.list(-1 as any, 99999 as any);
+    expect(result2.page).toBe(1);
+    expect(result2.limit).toBe(100);
+    expect(prisma.media.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ skip: 0, take: 100 }),
+    );
+  });
+
   it('remove deletes the row then the object', async () => {
-    prisma.media.findUnique.mockResolvedValue({ id: 'm1', storageKey: 'uploads/k.png' });
+    prisma.media.findUnique.mockResolvedValue({
+      id: 'm1',
+      storageKey: 'uploads/k.png',
+      _count: { entryImages: 0, experienceLogos: 0, profileAvatars: 0 },
+    });
     await service.remove('m1');
     expect(prisma.media.delete).toHaveBeenCalledWith({ where: { id: 'm1' } });
     expect(storage.delete).toHaveBeenCalledWith('uploads/k.png');
@@ -78,9 +101,14 @@ describe('MediaService', () => {
     await expect(service.remove('gone')).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('remove maps an FK-in-use error to Conflict', async () => {
-    prisma.media.findUnique.mockResolvedValue({ id: 'm1', storageKey: 'uploads/k.png' });
-    prisma.media.delete.mockRejectedValue({ code: 'P2003' });
+  it('remove throws Conflict when media is still used as a logo/avatar/entry image, without deleting anything', async () => {
+    prisma.media.findUnique.mockResolvedValue({
+      id: 'm1',
+      storageKey: 'uploads/k.png',
+      _count: { entryImages: 0, experienceLogos: 1, profileAvatars: 0 },
+    });
     await expect(service.remove('m1')).rejects.toBeInstanceOf(ConflictException);
+    expect(prisma.media.delete).not.toHaveBeenCalled();
+    expect(storage.delete).not.toHaveBeenCalled();
   });
 });
