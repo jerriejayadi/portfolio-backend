@@ -7,6 +7,8 @@ import { AuthModule } from './auth/auth.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { WhitelistModule } from './whitelist/whitelist.module';
 import { TagsModule } from './tags/tags.module';
+import { StorageModule } from './storage/storage.module';
+import { MediaModule } from './media/media.module';
 
 @Module({
   imports: [
@@ -16,6 +18,8 @@ import { TagsModule } from './tags/tags.module';
     WhitelistModule,
     AuthModule,
     TagsModule,
+    StorageModule,
+    MediaModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -1,0 +1,81 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { ConflictException, NotFoundException } from '@nestjs/common';
+import { MediaService } from './media.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { StorageService } from '../storage/storage.service';
+
+describe('MediaService', () => {
+  let service: MediaService;
+  let prisma: any;
+  let storage: any;
+
+  beforeEach(async () => {
+    prisma = {
+      media: {
+        create: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
+        findUnique: jest.fn(),
+        delete: jest.fn(),
+      },
+    };
+    storage = {
+      buildKey: jest.fn().mockReturnValue('uploads/k.png'),
+      getUploadUrl: jest.fn().mockResolvedValue('https://signed'),
+      publicUrl: jest.fn().mockReturnValue('https://cdn.test/uploads/k.png'),
+      delete: jest.fn().mockResolvedValue(undefined),
+    };
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        MediaService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: StorageService, useValue: storage },
+      ],
+    }).compile();
+    service = module.get(MediaService);
+  });
+
+  it('presign returns an upload url + key from storage', async () => {
+    const result = await service.presign('photo.png', 'image/png');
+    expect(storage.buildKey).toHaveBeenCalledWith('photo.png');
+    expect(storage.getUploadUrl).toHaveBeenCalledWith('uploads/k.png', 'image/png');
+    expect(result).toEqual({ uploadUrl: 'https://signed', key: 'uploads/k.png' });
+  });
+
+  it('create persists metadata with the computed public url', async () => {
+    prisma.media.create.mockImplementation(({ data }: any) => Promise.resolve({ id: 'm1', ...data }));
+    const result = await service.create({ storageKey: 'uploads/k.png', mime: 'image/png', size: 10 });
+    expect(prisma.media.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ storageKey: 'uploads/k.png', url: 'https://cdn.test/uploads/k.png', mime: 'image/png', size: 10 }),
+    });
+    expect(result.url).toBe('https://cdn.test/uploads/k.png');
+  });
+
+  it('list returns a paginated envelope', async () => {
+    prisma.media.findMany.mockResolvedValue([{ id: 'm1' }]);
+    prisma.media.count.mockResolvedValue(1);
+    const result = await service.list(2, 5);
+    expect(prisma.media.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ skip: 5, take: 5, orderBy: { createdAt: 'desc' } }),
+    );
+    expect(result).toEqual({ data: [{ id: 'm1' }], total: 1, page: 2, limit: 5 });
+  });
+
+  it('remove deletes the object then the row', async () => {
+    prisma.media.findUnique.mockResolvedValue({ id: 'm1', storageKey: 'uploads/k.png' });
+    await service.remove('m1');
+    expect(storage.delete).toHaveBeenCalledWith('uploads/k.png');
+    expect(prisma.media.delete).toHaveBeenCalledWith({ where: { id: 'm1' } });
+  });
+
+  it('remove throws NotFound when missing', async () => {
+    prisma.media.findUnique.mockResolvedValue(null);
+    await expect(service.remove('gone')).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('remove maps an FK-in-use error to Conflict', async () => {
+    prisma.media.findUnique.mockResolvedValue({ id: 'm1', storageKey: 'uploads/k.png' });
+    prisma.media.delete.mockRejectedValue({ code: 'P2003' });
+    await expect(service.remove('m1')).rejects.toBeInstanceOf(ConflictException);
+  });
+});
