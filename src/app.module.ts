@@ -11,6 +11,7 @@ import { StorageModule } from './storage/storage.module';
 import { MediaModule } from './media/media.module';
 import { EntriesModule } from './entries/entries.module';
 import { ExperiencesModule } from './experiences/experiences.module';
+import { SkillGroupsModule } from './skill-groups/skill-groups.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { ExperiencesModule } from './experiences/experiences.module';
     MediaModule,
     EntriesModule,
     ExperiencesModule,
+    SkillGroupsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
