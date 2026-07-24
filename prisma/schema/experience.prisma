@@ -31,6 +31,7 @@ model ExperienceTag {
   tag          Tag        @relation(fields: [tagId], references: [id])
   order        Int        @default(0)
 
+  @@index([tagId])
   @@id([experienceId, tagId])
   @@map("experience_tags")
 }

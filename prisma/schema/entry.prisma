@@ -41,6 +41,7 @@ model EntryImage {
   media   Media  @relation(fields: [mediaId], references: [id])
   order   Int    @default(0)
 
+  @@index([mediaId])
   @@id([entryId, mediaId])
   @@map("entry_images")
 }
@@ -52,6 +53,7 @@ model EntryTag {
   tag     Tag    @relation(fields: [tagId], references: [id])
   order   Int    @default(0)
 
+  @@index([tagId])
   @@id([entryId, tagId])
   @@map("entry_tags")
 }

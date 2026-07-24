@@ -21,6 +21,7 @@ model ProfileTag {
   tag       Tag     @relation(fields: [tagId], references: [id])
   order     Int     @default(0)
 
+  @@index([tagId])
   @@id([profileId, tagId])
   @@map("profile_tags")
 }

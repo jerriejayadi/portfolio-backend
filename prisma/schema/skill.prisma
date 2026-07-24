@@ -20,6 +20,7 @@ model SkillGroupTag {
   tag          Tag        @relation(fields: [tagId], references: [id])
   order        Int        @default(0)
 
+  @@index([tagId])
   @@id([skillGroupId, tagId])
   @@map("skill_group_tags")
 }
