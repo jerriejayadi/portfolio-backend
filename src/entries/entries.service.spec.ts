@@ -78,4 +78,46 @@ describe('EntriesService', () => {
     prisma.entry.findUnique.mockResolvedValue(null);
     await expect(service.findOneAdmin('nope')).rejects.toBeInstanceOf(NotFoundException);
   });
+
+  describe('update', () => {
+    it('throws NotFound when the entry is missing', async () => {
+      prisma.entry.findUnique.mockResolvedValue(null);
+      await expect(service.update('x', { title: 'New' } as any)).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('replaces tags only when provided and sets publishedAt on first publish', async () => {
+      prisma.entry.findUnique.mockResolvedValue(sampleEntry({ published: false, publishedAt: null }));
+      prisma.entry.update.mockResolvedValue(sampleEntry());
+      tags.findOrCreateMany.mockResolvedValue([{ id: 'tag1' }]);
+      await service.update('e1', { published: true, tags: ['React'] } as any);
+      expect(prisma.entryTag.deleteMany).toHaveBeenCalledWith({ where: { entryId: 'e1' } });
+      const updateArg = prisma.entry.update.mock.calls[0][0];
+      expect(updateArg.data.publishedAt).toBeInstanceOf(Date);
+      expect(updateArg.data.tags.create).toEqual([{ tagId: 'tag1', order: 0 }]);
+    });
+
+    it('does not touch gallery when galleryMediaIds is absent', async () => {
+      prisma.entry.findUnique.mockResolvedValue(sampleEntry());
+      prisma.entry.update.mockResolvedValue(sampleEntry());
+      await service.update('e1', { title: 'Renamed' } as any);
+      expect(prisma.entryImage.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects a status invalid for the effective type', async () => {
+      prisma.entry.findUnique.mockResolvedValue(sampleEntry({ type: 'PROJECT' }));
+      await expect(service.update('e1', { status: 'ESSAY' } as any)).rejects.toBeInstanceOf(BadRequestException);
+    });
+  });
+
+  describe('remove', () => {
+    it('throws NotFound when missing', async () => {
+      prisma.entry.findUnique.mockResolvedValue(null);
+      await expect(service.remove('x')).rejects.toBeInstanceOf(NotFoundException);
+    });
+    it('deletes the entry', async () => {
+      prisma.entry.findUnique.mockResolvedValue(sampleEntry());
+      await service.remove('e1');
+      expect(prisma.entry.delete).toHaveBeenCalledWith({ where: { id: 'e1' } });
+    });
+  });
 });

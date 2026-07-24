@@ -5,11 +5,16 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { TagsService } from '../tags/tags.service';
-import { EntryType, EntryStatus } from '../../generated/prisma/client.js';
+import {
+  EntryType,
+  EntryStatus,
+  Prisma,
+} from '../../generated/prisma/client.js';
 import { slugify } from '../tags/slug';
 import { assertValidStatus } from './entry-status';
 import { entryInclude, toEntryResponse } from './entry.include';
 import { CreateEntryDto } from './dto/create-entry.dto';
+import { UpdateEntryDto } from './dto/update-entry.dto';
 
 @Injectable()
 export class EntriesService {
@@ -69,5 +74,85 @@ export class EntriesService {
       throw new NotFoundException('Entry not found');
     }
     return toEntryResponse(entry);
+  }
+
+  async update(id: string, dto: UpdateEntryDto) {
+    const existing = await this.prisma.entry.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException('Entry not found');
+    }
+    const type = (dto.type as EntryType) ?? existing.type;
+    const status = (dto.status as EntryStatus) ?? existing.status;
+    if (dto.type !== undefined || dto.status !== undefined) {
+      assertValidStatus(type, status);
+    }
+
+    const data: Prisma.EntryUpdateInput = {};
+    if (dto.type !== undefined) data.type = dto.type as EntryType;
+    if (dto.title !== undefined) data.title = dto.title;
+    if (dto.slug !== undefined || dto.title !== undefined) {
+      data.slug = slugify(dto.slug ?? dto.title!);
+    }
+    if (dto.summary !== undefined) data.summary = dto.summary;
+    if (dto.body !== undefined) data.body = dto.body;
+    if (dto.status !== undefined) data.status = dto.status as EntryStatus;
+    if (dto.year !== undefined) data.year = dto.year;
+    if (dto.published !== undefined) {
+      data.published = dto.published;
+      if (dto.published && !existing.publishedAt) {
+        data.publishedAt = new Date();
+      }
+    }
+
+    let tagRows: { id: string }[] | null = null;
+    if (dto.tags !== undefined) {
+      tagRows = dto.tags.length
+        ? await this.tagsService.findOrCreateMany(dto.tags)
+        : [];
+    }
+
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        if (tagRows !== null) {
+          await tx.entryTag.deleteMany({ where: { entryId: id } });
+        }
+        if (dto.galleryMediaIds !== undefined) {
+          await tx.entryImage.deleteMany({ where: { entryId: id } });
+        }
+        await tx.entry.update({
+          where: { id },
+          data: {
+            ...data,
+            ...(tagRows !== null
+              ? { tags: { create: tagRows.map((t, i) => ({ tagId: t.id, order: i })) } }
+              : {}),
+            ...(dto.galleryMediaIds !== undefined
+              ? {
+                  images: {
+                    create: dto.galleryMediaIds.map((mediaId, i) => ({ mediaId, order: i })),
+                  },
+                }
+              : {}),
+          },
+        });
+      });
+    } catch (e: unknown) {
+      if ((e as { code?: string }).code === 'P2002') {
+        throw new ConflictException(
+          'An entry of this type with that slug already exists',
+        );
+      }
+      throw e;
+    }
+    return this.findOneAdmin(id);
+  }
+
+  async remove(id: string): Promise<{ success: true }> {
+    const existing = await this.prisma.entry.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException('Entry not found');
+    }
+    await this.prisma.entry.delete({ where: { id } });
+    return { success: true };
   }
 }
