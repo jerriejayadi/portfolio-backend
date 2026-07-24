@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { UnauthorizedException } from '@nestjs/common';
+import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
@@ -112,6 +113,43 @@ describe('AuthService', () => {
     it('logoutAll revokes every session for the user', async () => {
       await service.logoutAll('u1');
       expect(sessions.revokeAllForUser).toHaveBeenCalledWith('u1');
+    });
+  });
+
+  describe('relinkGoogle', () => {
+    it('updates googleId when the sub is unused', async () => {
+      google.verify.mockResolvedValue({ sub: 'g2', email: 'a@b.c' });
+      users.findByGoogleId.mockResolvedValue(null);
+      await service.relinkGoogle('u1', 'idtok');
+      expect(users.updateGoogleId).toHaveBeenCalledWith('u1', 'g2');
+    });
+
+    it('is a no-op-safe when the sub already belongs to the same user', async () => {
+      google.verify.mockResolvedValue({ sub: 'g2', email: 'a@b.c' });
+      users.findByGoogleId.mockResolvedValue({ id: 'u1' });
+      await service.relinkGoogle('u1', 'idtok');
+      expect(users.updateGoogleId).toHaveBeenCalledWith('u1', 'g2');
+    });
+
+    it('rejects when the sub belongs to a different user', async () => {
+      google.verify.mockResolvedValue({ sub: 'g2', email: 'a@b.c' });
+      users.findByGoogleId.mockResolvedValue({ id: 'other' });
+      await expect(service.relinkGoogle('u1', 'idtok')).rejects.toBeInstanceOf(ConflictException);
+    });
+  });
+
+  describe('changePassword', () => {
+    it('sets a new password without current when the user is Google-only', async () => {
+      users.findOne.mockResolvedValue({ id: 'u1', passwordHash: null });
+      await service.changePassword('u1', undefined, 'newsecret123');
+      expect(users.updatePassword).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects a wrong current password', async () => {
+      const hash = await bcrypt.hash('right', 10);
+      users.findOne.mockResolvedValue({ id: 'u1', passwordHash: hash });
+      await expect(service.changePassword('u1', 'wrong', 'newsecret123')).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(users.updatePassword).not.toHaveBeenCalled();
     });
   });
 });

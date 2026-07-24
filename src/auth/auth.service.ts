@@ -125,6 +125,38 @@ export class AuthService {
     return { ...tokens, profile: toUserResponse(user) };
   }
 
+  async relinkGoogle(userId: string, idToken: string): Promise<{ success: true }> {
+    const profile = await this.googleVerifier.verify(idToken);
+    const owner = await this.usersService.findByGoogleId(profile.sub);
+    if (owner && owner.id !== userId) {
+      throw new ConflictException('Google account already linked to another user');
+    }
+    await this.usersService.updateGoogleId(userId, profile.sub);
+    return { success: true };
+  }
+
+  async changePassword(
+    userId: string,
+    currentPassword: string | undefined,
+    newPassword: string,
+  ): Promise<{ success: true }> {
+    const user = await this.usersService.findOne(userId);
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+    if (user.passwordHash) {
+      const ok = currentPassword
+        ? await bcrypt.compare(currentPassword, user.passwordHash)
+        : false;
+      if (!ok) {
+        throw new UnauthorizedException('Current password is incorrect');
+      }
+    }
+    const hash = await bcrypt.hash(newPassword, 10);
+    await this.usersService.updatePassword(userId, hash);
+    return { success: true };
+  }
+
   async me(userId: string): Promise<UserResponseDto> {
     const user = await this.usersService.findOne(userId);
     if (!user) {
