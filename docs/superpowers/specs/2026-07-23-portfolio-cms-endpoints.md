@@ -153,7 +153,8 @@ Upload flow: `POST /media/presign` → browser PUTs file to the returned URL →
 | GET    | `/public/settings`         | —      | siteTitle, domain, theme, social links        |
 | GET    | `/settings`                | access | full settings                                 |
 | PATCH  | `/settings`                | access | update singleton                              |
-| POST   | `/settings/reset-content`  | access | "Reset all content" — wipe every entry        |
+
+> The "Reset all content" (`POST /settings/reset-content`) feature was cut — the CMS does not expose a bulk-wipe endpoint.
 
 ---
 

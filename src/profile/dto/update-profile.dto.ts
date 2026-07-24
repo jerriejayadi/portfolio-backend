@@ -1,6 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsArray,
+  IsNotEmpty,
   IsOptional,
   IsString,
   ValidateIf,
@@ -17,6 +18,7 @@ export class UpdateProfileDto {
   @IsOptional()
   @ValidateIf((_o, v) => v !== null)
   @IsString()
+  @IsNotEmpty()
   avatarMediaId?: string | null;
 
   @ApiPropertyOptional({ type: [String], description: 'Core-stack tag names' })
