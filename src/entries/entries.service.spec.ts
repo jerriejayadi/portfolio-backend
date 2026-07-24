@@ -120,4 +120,32 @@ describe('EntriesService', () => {
       expect(prisma.entry.delete).toHaveBeenCalledWith({ where: { id: 'e1' } });
     });
   });
+
+  describe('lists', () => {
+    it('listAdmin paginates and applies type/q filters', async () => {
+      prisma.entry.findMany.mockResolvedValue([sampleEntry()]);
+      prisma.entry.count.mockResolvedValue(1);
+      const res = await service.listAdmin({ type: 'PROJECT', q: 'fleet', page: 2, limit: 5 } as any);
+      const arg = prisma.entry.findMany.mock.calls[0][0];
+      expect(arg.where.type).toBe('PROJECT');
+      expect(arg.where.OR).toBeDefined(); // title/summary contains
+      expect(arg.skip).toBe(5);
+      expect(arg.take).toBe(5);
+      expect(res).toEqual({ data: expect.any(Array), total: 1, page: 2, limit: 5 });
+    });
+
+    it('listPublic forces published and can filter by tag slug', async () => {
+      prisma.entry.findMany.mockResolvedValue([]);
+      prisma.entry.count.mockResolvedValue(0);
+      await service.listPublic({ tag: 'react' } as any);
+      const arg = prisma.entry.findMany.mock.calls[0][0];
+      expect(arg.where.published).toBe(true);
+      expect(arg.where.tags).toEqual({ some: { tag: { slug: 'react' } } });
+    });
+
+    it('findPublishedBySlug throws NotFound when no published match', async () => {
+      prisma.entry.findFirst = jest.fn().mockResolvedValue(null);
+      await expect(service.findPublishedBySlug('PROJECT', 'nope')).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
 });

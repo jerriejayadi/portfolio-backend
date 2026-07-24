@@ -15,6 +15,7 @@ import { assertValidStatus } from './entry-status';
 import { entryInclude, toEntryResponse } from './entry.include';
 import { CreateEntryDto } from './dto/create-entry.dto';
 import { UpdateEntryDto } from './dto/update-entry.dto';
+import { QueryEntriesDto } from './dto/query-entries.dto';
 
 @Injectable()
 export class EntriesService {
@@ -154,5 +155,76 @@ export class EntriesService {
     }
     await this.prisma.entry.delete({ where: { id } });
     return { success: true };
+  }
+
+  private paginate(query: QueryEntriesDto) {
+    const page = query.page && query.page >= 1 ? query.page : 1;
+    const rawLimit = query.limit && query.limit >= 1 ? query.limit : 20;
+    const limit = Math.min(rawLimit, 100);
+    return { page, limit, skip: (page - 1) * limit, take: limit };
+  }
+
+  private searchWhere(q?: string) {
+    return q
+      ? {
+          OR: [
+            { title: { contains: q, mode: 'insensitive' as const } },
+            { summary: { contains: q, mode: 'insensitive' as const } },
+          ],
+        }
+      : {};
+  }
+
+  async listAdmin(query: QueryEntriesDto) {
+    const { page, limit, skip, take } = this.paginate(query);
+    const where: Prisma.EntryWhereInput = {
+      ...(query.type ? { type: query.type as EntryType } : {}),
+      ...(query.status ? { status: query.status as EntryStatus } : {}),
+      ...this.searchWhere(query.q),
+    };
+    const [rows, total] = await Promise.all([
+      this.prisma.entry.findMany({
+        where,
+        include: entryInclude,
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take,
+      }),
+      this.prisma.entry.count({ where }),
+    ]);
+    return { data: rows.map(toEntryResponse), total, page, limit };
+  }
+
+  async listPublic(query: QueryEntriesDto) {
+    const { page, limit, skip, take } = this.paginate(query);
+    const where: Prisma.EntryWhereInput = {
+      published: true,
+      ...(query.type ? { type: query.type as EntryType } : {}),
+      ...(query.status ? { status: query.status as EntryStatus } : {}),
+      ...(query.tag ? { tags: { some: { tag: { slug: query.tag } } } } : {}),
+      ...this.searchWhere(query.q),
+    };
+    const [rows, total] = await Promise.all([
+      this.prisma.entry.findMany({
+        where,
+        include: entryInclude,
+        orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
+        skip,
+        take,
+      }),
+      this.prisma.entry.count({ where }),
+    ]);
+    return { data: rows.map(toEntryResponse), total, page, limit };
+  }
+
+  async findPublishedBySlug(type: EntryType, slug: string) {
+    const entry = await this.prisma.entry.findFirst({
+      where: { type, slug, published: true },
+      include: entryInclude,
+    });
+    if (!entry) {
+      throw new NotFoundException('Entry not found');
+    }
+    return toEntryResponse(entry);
   }
 }
