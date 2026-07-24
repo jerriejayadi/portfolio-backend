@@ -67,6 +67,18 @@ describe('EntriesService', () => {
     ]);
   });
 
+  it('create de-dupes galleryMediaIds while preserving order', async () => {
+    await service.create({
+      type: 'PROJECT', title: 'X', status: 'DELIVERED',
+      galleryMediaIds: ['m1', 'm1', 'm2'],
+    } as any);
+    const arg = prisma.entry.create.mock.calls[0][0];
+    expect(arg.data.images.create).toEqual([
+      { mediaId: 'm1', order: 0 },
+      { mediaId: 'm2', order: 1 },
+    ]);
+  });
+
   it('create maps a slug collision to Conflict', async () => {
     prisma.entry.create.mockRejectedValue({ code: 'P2002' });
     await expect(
@@ -101,6 +113,17 @@ describe('EntriesService', () => {
       prisma.entry.update.mockResolvedValue(sampleEntry());
       await service.update('e1', { title: 'Renamed' } as any);
       expect(prisma.entryImage.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('de-dupes galleryMediaIds while preserving order', async () => {
+      prisma.entry.findUnique.mockResolvedValue(sampleEntry());
+      prisma.entry.update.mockResolvedValue(sampleEntry());
+      await service.update('e1', { galleryMediaIds: ['m1', 'm1', 'm2'] } as any);
+      const updateArg = prisma.entry.update.mock.calls[0][0];
+      expect(updateArg.data.images.create).toEqual([
+        { mediaId: 'm1', order: 0 },
+        { mediaId: 'm2', order: 1 },
+      ]);
     });
 
     it('rejects a status invalid for the effective type', async () => {
@@ -146,6 +169,12 @@ describe('EntriesService', () => {
     it('findPublishedBySlug throws NotFound when no published match', async () => {
       prisma.entry.findFirst = jest.fn().mockResolvedValue(null);
       await expect(service.findPublishedBySlug('PROJECT', 'nope')).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('findPublishedBySlug throws NotFound for an invalid type without querying prisma', async () => {
+      prisma.entry.findFirst = jest.fn();
+      await expect(service.findPublishedBySlug('PROJECTS' as any, 'foo')).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.entry.findFirst).not.toHaveBeenCalled();
     });
   });
 });

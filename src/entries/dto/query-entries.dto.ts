@@ -3,6 +3,14 @@ import { IsIn, IsInt, IsOptional, IsString, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 
 const TYPES = ['PROJECT', 'LAB', 'THOUGHT'] as const;
+const STATUSES = [
+  'DELIVERED',
+  'ON_PROGRESS',
+  'BETA',
+  'SNIPPET',
+  'ESSAY',
+  'DRAFT',
+] as const;
 
 export class QueryEntriesDto {
   @ApiPropertyOptional({ enum: TYPES })
@@ -10,10 +18,10 @@ export class QueryEntriesDto {
   @IsIn(TYPES)
   type?: (typeof TYPES)[number];
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ enum: STATUSES })
   @IsOptional()
-  @IsString()
-  status?: string;
+  @IsIn(STATUSES)
+  status?: (typeof STATUSES)[number];
 
   @ApiPropertyOptional({ description: 'Tag slug (public list only)' })
   @IsOptional()

@@ -31,6 +31,7 @@ export class EntriesService {
       ? await this.tagsService.findOrCreateMany(dto.tags)
       : [];
     const published = dto.published ?? false;
+    const galleryMediaIds = [...new Set(dto.galleryMediaIds ?? [])];
     try {
       const entry = await this.prisma.entry.create({
         data: {
@@ -47,7 +48,7 @@ export class EntriesService {
             create: tagRows.map((t, i) => ({ tagId: t.id, order: i })),
           },
           images: {
-            create: (dto.galleryMediaIds ?? []).map((mediaId, i) => ({
+            create: galleryMediaIds.map((mediaId, i) => ({
               mediaId,
               order: i,
             })),
@@ -112,6 +113,11 @@ export class EntriesService {
         : [];
     }
 
+    const galleryMediaIds =
+      dto.galleryMediaIds !== undefined
+        ? [...new Set(dto.galleryMediaIds)]
+        : undefined;
+
     try {
       await this.prisma.$transaction(async (tx) => {
         if (tagRows !== null) {
@@ -127,10 +133,10 @@ export class EntriesService {
             ...(tagRows !== null
               ? { tags: { create: tagRows.map((t, i) => ({ tagId: t.id, order: i })) } }
               : {}),
-            ...(dto.galleryMediaIds !== undefined
+            ...(galleryMediaIds !== undefined
               ? {
                   images: {
-                    create: dto.galleryMediaIds.map((mediaId, i) => ({ mediaId, order: i })),
+                    create: galleryMediaIds.map((mediaId, i) => ({ mediaId, order: i })),
                   },
                 }
               : {}),
@@ -218,6 +224,9 @@ export class EntriesService {
   }
 
   async findPublishedBySlug(type: EntryType, slug: string) {
+    if (!['PROJECT', 'LAB', 'THOUGHT'].includes(type)) {
+      throw new NotFoundException('Entry not found');
+    }
     const entry = await this.prisma.entry.findFirst({
       where: { type, slug, published: true },
       include: entryInclude,
