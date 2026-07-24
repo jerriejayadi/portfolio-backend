@@ -12,6 +12,7 @@ import { MediaModule } from './media/media.module';
 import { EntriesModule } from './entries/entries.module';
 import { ExperiencesModule } from './experiences/experiences.module';
 import { SkillGroupsModule } from './skill-groups/skill-groups.module';
+import { ProfileModule } from './profile/profile.module';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { SkillGroupsModule } from './skill-groups/skill-groups.module';
     EntriesModule,
     ExperiencesModule,
     SkillGroupsModule,
+    ProfileModule,
   ],
   controllers: [AppController],
   providers: [AppService],
