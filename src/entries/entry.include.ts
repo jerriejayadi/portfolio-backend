@@ -1,4 +1,5 @@
 import { Prisma } from '../../generated/prisma/client.js';
+import { toMedia } from '../common/media';
 
 export const entryInclude = {
   tags: { orderBy: { order: 'asc' }, include: { tag: true } },
@@ -6,18 +7,6 @@ export const entryInclude = {
 } satisfies Prisma.EntryInclude;
 
 type EntryWithRelations = Prisma.EntryGetPayload<{ include: typeof entryInclude }>;
-type EntryMedia = EntryWithRelations['images'][number]['media'];
-
-function toMedia(m: EntryMedia) {
-  return {
-    id: m.id,
-    url: m.url,
-    alt: m.alt,
-    mime: m.mime,
-    width: m.width,
-    height: m.height,
-  };
-}
 
 export function toEntryResponse(entry: EntryWithRelations) {
   const gallery = entry.images.map((img) => ({

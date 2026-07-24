@@ -13,6 +13,7 @@ import {
 import { slugify } from '../tags/slug';
 import { assertValidStatus } from './entry-status';
 import { entryInclude, toEntryResponse } from './entry.include';
+import { paginate } from '../common/pagination';
 import { CreateEntryDto } from './dto/create-entry.dto';
 import { UpdateEntryDto } from './dto/update-entry.dto';
 import { QueryEntriesDto } from './dto/query-entries.dto';
@@ -163,13 +164,6 @@ export class EntriesService {
     return { success: true };
   }
 
-  private paginate(query: QueryEntriesDto) {
-    const page = query.page && query.page >= 1 ? query.page : 1;
-    const rawLimit = query.limit && query.limit >= 1 ? query.limit : 20;
-    const limit = Math.min(rawLimit, 100);
-    return { page, limit, skip: (page - 1) * limit, take: limit };
-  }
-
   private searchWhere(q?: string) {
     return q
       ? {
@@ -182,7 +176,7 @@ export class EntriesService {
   }
 
   async listAdmin(query: QueryEntriesDto) {
-    const { page, limit, skip, take } = this.paginate(query);
+    const { page, limit, skip, take } = paginate(query);
     const where: Prisma.EntryWhereInput = {
       ...(query.type ? { type: query.type as EntryType } : {}),
       ...(query.status ? { status: query.status as EntryStatus } : {}),
@@ -202,7 +196,7 @@ export class EntriesService {
   }
 
   async listPublic(query: QueryEntriesDto) {
-    const { page, limit, skip, take } = this.paginate(query);
+    const { page, limit, skip, take } = paginate(query);
     const where: Prisma.EntryWhereInput = {
       published: true,
       ...(query.type ? { type: query.type as EntryType } : {}),
