@@ -9,6 +9,7 @@ import { WhitelistModule } from './whitelist/whitelist.module';
 import { TagsModule } from './tags/tags.module';
 import { StorageModule } from './storage/storage.module';
 import { MediaModule } from './media/media.module';
+import { EntriesModule } from './entries/entries.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { MediaModule } from './media/media.module';
     TagsModule,
     StorageModule,
     MediaModule,
+    EntriesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
