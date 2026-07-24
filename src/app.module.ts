@@ -10,6 +10,7 @@ import { TagsModule } from './tags/tags.module';
 import { StorageModule } from './storage/storage.module';
 import { MediaModule } from './media/media.module';
 import { EntriesModule } from './entries/entries.module';
+import { ExperiencesModule } from './experiences/experiences.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { EntriesModule } from './entries/entries.module';
     StorageModule,
     MediaModule,
     EntriesModule,
+    ExperiencesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
