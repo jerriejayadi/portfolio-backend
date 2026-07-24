@@ -61,11 +61,16 @@ describe('MediaService', () => {
     expect(result).toEqual({ data: [{ id: 'm1' }], total: 1, page: 2, limit: 5 });
   });
 
-  it('remove deletes the object then the row', async () => {
+  it('remove deletes the row then the object', async () => {
     prisma.media.findUnique.mockResolvedValue({ id: 'm1', storageKey: 'uploads/k.png' });
     await service.remove('m1');
-    expect(storage.delete).toHaveBeenCalledWith('uploads/k.png');
     expect(prisma.media.delete).toHaveBeenCalledWith({ where: { id: 'm1' } });
+    expect(storage.delete).toHaveBeenCalledWith('uploads/k.png');
+    // row delete must precede the R2 object delete, so a still-referenced
+    // media (FK error) never loses its file
+    expect(prisma.media.delete.mock.invocationCallOrder[0]).toBeLessThan(
+      storage.delete.mock.invocationCallOrder[0],
+    );
   });
 
   it('remove throws NotFound when missing', async () => {
