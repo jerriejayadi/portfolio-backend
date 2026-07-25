@@ -6,7 +6,9 @@ export const entryInclude = {
   images: { orderBy: { order: 'asc' }, include: { media: true } },
 } satisfies Prisma.EntryInclude;
 
-type EntryWithRelations = Prisma.EntryGetPayload<{ include: typeof entryInclude }>;
+type EntryWithRelations = Prisma.EntryGetPayload<{
+  include: typeof entryInclude;
+}>;
 
 export function toEntryResponse(entry: EntryWithRelations) {
   const gallery = entry.images.map((img) => ({

@@ -38,15 +38,32 @@ describe('MediaService', () => {
   it('presign returns an upload url + key from storage', async () => {
     const result = await service.presign('photo.png', 'image/png');
     expect(storage.buildKey).toHaveBeenCalledWith('photo.png');
-    expect(storage.getUploadUrl).toHaveBeenCalledWith('uploads/k.png', 'image/png');
-    expect(result).toEqual({ uploadUrl: 'https://signed', key: 'uploads/k.png' });
+    expect(storage.getUploadUrl).toHaveBeenCalledWith(
+      'uploads/k.png',
+      'image/png',
+    );
+    expect(result).toEqual({
+      uploadUrl: 'https://signed',
+      key: 'uploads/k.png',
+    });
   });
 
   it('create persists metadata with the computed public url', async () => {
-    prisma.media.create.mockImplementation(({ data }: any) => Promise.resolve({ id: 'm1', ...data }));
-    const result = await service.create({ storageKey: 'uploads/k.png', mime: 'image/png', size: 10 });
+    prisma.media.create.mockImplementation(({ data }: any) =>
+      Promise.resolve({ id: 'm1', ...data }),
+    );
+    const result = await service.create({
+      storageKey: 'uploads/k.png',
+      mime: 'image/png',
+      size: 10,
+    });
     expect(prisma.media.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ storageKey: 'uploads/k.png', url: 'https://cdn.test/uploads/k.png', mime: 'image/png', size: 10 }),
+      data: expect.objectContaining({
+        storageKey: 'uploads/k.png',
+        url: 'https://cdn.test/uploads/k.png',
+        mime: 'image/png',
+        size: 10,
+      }),
     });
     expect(result.url).toBe('https://cdn.test/uploads/k.png');
   });
@@ -56,9 +73,18 @@ describe('MediaService', () => {
     prisma.media.count.mockResolvedValue(1);
     const result = await service.list(2, 5);
     expect(prisma.media.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ skip: 5, take: 5, orderBy: { createdAt: 'desc' } }),
+      expect.objectContaining({
+        skip: 5,
+        take: 5,
+        orderBy: { createdAt: 'desc' },
+      }),
     );
-    expect(result).toEqual({ data: [{ id: 'm1' }], total: 1, page: 2, limit: 5 });
+    expect(result).toEqual({
+      data: [{ id: 'm1' }],
+      total: 1,
+      page: 2,
+      limit: 5,
+    });
   });
 
   it('list clamps invalid/NaN/negative/huge pagination inputs to sane defaults', async () => {
@@ -98,7 +124,9 @@ describe('MediaService', () => {
 
   it('remove throws NotFound when missing', async () => {
     prisma.media.findUnique.mockResolvedValue(null);
-    await expect(service.remove('gone')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.remove('gone')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('remove throws Conflict when media is still used as a logo/avatar/entry image, without deleting anything', async () => {
@@ -107,7 +135,9 @@ describe('MediaService', () => {
       storageKey: 'uploads/k.png',
       _count: { entryImages: 0, experienceLogos: 1, profileAvatars: 0 },
     });
-    await expect(service.remove('m1')).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.remove('m1')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
     expect(prisma.media.delete).not.toHaveBeenCalled();
     expect(storage.delete).not.toHaveBeenCalled();
   });

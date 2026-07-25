@@ -64,7 +64,10 @@ export class CreateEntryDto {
   @IsString({ each: true })
   tags?: string[];
 
-  @ApiPropertyOptional({ type: [String], description: 'Ordered media ids; first = cover' })
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'Ordered media ids; first = cover',
+  })
   @IsOptional()
   @IsArray()
   @IsString({ each: true })

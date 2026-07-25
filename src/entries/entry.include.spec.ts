@@ -27,9 +27,7 @@ const entry = (over: any = {}) => ({
   createdAt: new Date(),
   updatedAt: new Date(),
   tags: [],
-  images: [
-    { entryId: 'e1', mediaId: 'm1', order: 0, media: media() },
-  ],
+  images: [{ entryId: 'e1', mediaId: 'm1', order: 0, media: media() }],
   ...over,
 });
 

@@ -1,13 +1,29 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { EntriesService } from './entries.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { TagsService } from '../tags/tags.service';
 
 const sampleEntry = (over: any = {}) => ({
-  id: 'e1', type: 'PROJECT', title: 'T', slug: 't', summary: null, body: null,
-  status: 'DELIVERED', published: false, year: null, publishedAt: null,
-  createdAt: new Date(), updatedAt: new Date(), tags: [], images: [], ...over,
+  id: 'e1',
+  type: 'PROJECT',
+  title: 'T',
+  slug: 't',
+  summary: null,
+  body: null,
+  status: 'DELIVERED',
+  published: false,
+  year: null,
+  publishedAt: null,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+  tags: [],
+  images: [],
+  ...over,
 });
 
 describe('EntriesService', () => {
@@ -51,8 +67,12 @@ describe('EntriesService', () => {
   it('create derives a slug, resolves tags, sets publishedAt when published', async () => {
     tags.findOrCreateMany.mockResolvedValue([{ id: 'tag1' }, { id: 'tag2' }]);
     await service.create({
-      type: 'PROJECT', title: 'My Project', status: 'DELIVERED',
-      published: true, tags: ['React', 'Next.js'], galleryMediaIds: ['m1', 'm2'],
+      type: 'PROJECT',
+      title: 'My Project',
+      status: 'DELIVERED',
+      published: true,
+      tags: ['React', 'Next.js'],
+      galleryMediaIds: ['m1', 'm2'],
     } as any);
     const arg = prisma.entry.create.mock.calls[0][0];
     expect(arg.data.slug).toBe('my-project');
@@ -69,7 +89,9 @@ describe('EntriesService', () => {
 
   it('create de-dupes galleryMediaIds while preserving order', async () => {
     await service.create({
-      type: 'PROJECT', title: 'X', status: 'DELIVERED',
+      type: 'PROJECT',
+      title: 'X',
+      status: 'DELIVERED',
       galleryMediaIds: ['m1', 'm1', 'm2'],
     } as any);
     const arg = prisma.entry.create.mock.calls[0][0];
@@ -82,27 +104,39 @@ describe('EntriesService', () => {
   it('create maps a slug collision to Conflict', async () => {
     prisma.entry.create.mockRejectedValue({ code: 'P2002' });
     await expect(
-      service.create({ type: 'PROJECT', title: 'Dup', status: 'DELIVERED' } as any),
+      service.create({
+        type: 'PROJECT',
+        title: 'Dup',
+        status: 'DELIVERED',
+      } as any),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('findOneAdmin throws NotFound when missing', async () => {
     prisma.entry.findUnique.mockResolvedValue(null);
-    await expect(service.findOneAdmin('nope')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.findOneAdmin('nope')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   describe('update', () => {
     it('throws NotFound when the entry is missing', async () => {
       prisma.entry.findUnique.mockResolvedValue(null);
-      await expect(service.update('x', { title: 'New' } as any)).rejects.toBeInstanceOf(NotFoundException);
+      await expect(
+        service.update('x', { title: 'New' } as any),
+      ).rejects.toBeInstanceOf(NotFoundException);
     });
 
     it('replaces tags only when provided and sets publishedAt on first publish', async () => {
-      prisma.entry.findUnique.mockResolvedValue(sampleEntry({ published: false, publishedAt: null }));
+      prisma.entry.findUnique.mockResolvedValue(
+        sampleEntry({ published: false, publishedAt: null }),
+      );
       prisma.entry.update.mockResolvedValue(sampleEntry());
       tags.findOrCreateMany.mockResolvedValue([{ id: 'tag1' }]);
       await service.update('e1', { published: true, tags: ['React'] } as any);
-      expect(prisma.entryTag.deleteMany).toHaveBeenCalledWith({ where: { entryId: 'e1' } });
+      expect(prisma.entryTag.deleteMany).toHaveBeenCalledWith({
+        where: { entryId: 'e1' },
+      });
       const updateArg = prisma.entry.update.mock.calls[0][0];
       expect(updateArg.data.publishedAt).toBeInstanceOf(Date);
       expect(updateArg.data.tags.create).toEqual([{ tagId: 'tag1', order: 0 }]);
@@ -118,7 +152,9 @@ describe('EntriesService', () => {
     it('de-dupes galleryMediaIds while preserving order', async () => {
       prisma.entry.findUnique.mockResolvedValue(sampleEntry());
       prisma.entry.update.mockResolvedValue(sampleEntry());
-      await service.update('e1', { galleryMediaIds: ['m1', 'm1', 'm2'] } as any);
+      await service.update('e1', {
+        galleryMediaIds: ['m1', 'm1', 'm2'],
+      } as any);
       const updateArg = prisma.entry.update.mock.calls[0][0];
       expect(updateArg.data.images.create).toEqual([
         { mediaId: 'm1', order: 0 },
@@ -127,15 +163,21 @@ describe('EntriesService', () => {
     });
 
     it('rejects a status invalid for the effective type', async () => {
-      prisma.entry.findUnique.mockResolvedValue(sampleEntry({ type: 'PROJECT' }));
-      await expect(service.update('e1', { status: 'ESSAY' } as any)).rejects.toBeInstanceOf(BadRequestException);
+      prisma.entry.findUnique.mockResolvedValue(
+        sampleEntry({ type: 'PROJECT' }),
+      );
+      await expect(
+        service.update('e1', { status: 'ESSAY' } as any),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 
   describe('remove', () => {
     it('throws NotFound when missing', async () => {
       prisma.entry.findUnique.mockResolvedValue(null);
-      await expect(service.remove('x')).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.remove('x')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
     });
     it('deletes the entry', async () => {
       prisma.entry.findUnique.mockResolvedValue(sampleEntry());
@@ -148,13 +190,23 @@ describe('EntriesService', () => {
     it('listAdmin paginates and applies type/q filters', async () => {
       prisma.entry.findMany.mockResolvedValue([sampleEntry()]);
       prisma.entry.count.mockResolvedValue(1);
-      const res = await service.listAdmin({ type: 'PROJECT', q: 'fleet', page: 2, limit: 5 } as any);
+      const res = await service.listAdmin({
+        type: 'PROJECT',
+        q: 'fleet',
+        page: 2,
+        limit: 5,
+      } as any);
       const arg = prisma.entry.findMany.mock.calls[0][0];
       expect(arg.where.type).toBe('PROJECT');
       expect(arg.where.OR).toBeDefined(); // title/summary contains
       expect(arg.skip).toBe(5);
       expect(arg.take).toBe(5);
-      expect(res).toEqual({ data: expect.any(Array), total: 1, page: 2, limit: 5 });
+      expect(res).toEqual({
+        data: expect.any(Array),
+        total: 1,
+        page: 2,
+        limit: 5,
+      });
     });
 
     it('listPublic forces published and can filter by tag slug', async () => {
@@ -168,12 +220,16 @@ describe('EntriesService', () => {
 
     it('findPublishedBySlug throws NotFound when no published match', async () => {
       prisma.entry.findFirst = jest.fn().mockResolvedValue(null);
-      await expect(service.findPublishedBySlug('PROJECT', 'nope')).rejects.toBeInstanceOf(NotFoundException);
+      await expect(
+        service.findPublishedBySlug('PROJECT', 'nope'),
+      ).rejects.toBeInstanceOf(NotFoundException);
     });
 
     it('findPublishedBySlug throws NotFound for an invalid type without querying prisma', async () => {
       prisma.entry.findFirst = jest.fn();
-      await expect(service.findPublishedBySlug('PROJECTS' as any, 'foo')).rejects.toBeInstanceOf(NotFoundException);
+      await expect(
+        service.findPublishedBySlug('PROJECTS' as any, 'foo'),
+      ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.entry.findFirst).not.toHaveBeenCalled();
     });
   });

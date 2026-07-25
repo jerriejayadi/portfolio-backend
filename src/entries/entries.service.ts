@@ -132,12 +132,19 @@ export class EntriesService {
           data: {
             ...data,
             ...(tagRows !== null
-              ? { tags: { create: tagRows.map((t, i) => ({ tagId: t.id, order: i })) } }
+              ? {
+                  tags: {
+                    create: tagRows.map((t, i) => ({ tagId: t.id, order: i })),
+                  },
+                }
               : {}),
             ...(galleryMediaIds !== undefined
               ? {
                   images: {
-                    create: galleryMediaIds.map((mediaId, i) => ({ mediaId, order: i })),
+                    create: galleryMediaIds.map((mediaId, i) => ({
+                      mediaId,
+                      order: i,
+                    })),
                   },
                 }
               : {}),

@@ -29,7 +29,10 @@ export class CreateExperienceDto {
   @IsDateString()
   startDate!: string;
 
-  @ApiPropertyOptional({ example: '2024-12-31', description: 'Ignored when isCurrent' })
+  @ApiPropertyOptional({
+    example: '2024-12-31',
+    description: 'Ignored when isCurrent',
+  })
   @IsOptional()
   @IsDateString()
   endDate?: string;

@@ -5,10 +5,22 @@ import { PrismaService } from '../prisma/prisma.service';
 import { TagsService } from '../tags/tags.service';
 
 const sample = (over: any = {}) => ({
-  id: 'x1', role: 'R', company: 'C', logo: null, logoId: null,
-  startDate: new Date('2023-01-01'), endDate: null, isCurrent: true, status: 'CURRENT',
-  description: null, published: true, order: 0, createdAt: new Date(), updatedAt: new Date(),
-  tags: [], ...over,
+  id: 'x1',
+  role: 'R',
+  company: 'C',
+  logo: null,
+  logoId: null,
+  startDate: new Date('2023-01-01'),
+  endDate: null,
+  isCurrent: true,
+  status: 'CURRENT',
+  description: null,
+  published: true,
+  order: 0,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+  tags: [],
+  ...over,
 });
 
 describe('ExperiencesService', () => {
@@ -27,7 +39,9 @@ describe('ExperiencesService', () => {
         delete: jest.fn(),
       },
       experienceTag: { deleteMany: jest.fn() },
-      $transaction: jest.fn((arg: any) => (typeof arg === 'function' ? arg(prisma) : Promise.all(arg))),
+      $transaction: jest.fn((arg: any) =>
+        typeof arg === 'function' ? arg(prisma) : Promise.all(arg),
+      ),
     };
     tags = { findOrCreateMany: jest.fn().mockResolvedValue([]) };
     const module: TestingModule = await Test.createTestingModule({
@@ -43,8 +57,13 @@ describe('ExperiencesService', () => {
   it('create derives CURRENT/null-endDate from isCurrent and connects logo', async () => {
     tags.findOrCreateMany.mockResolvedValue([{ id: 'tag1' }]);
     await service.create({
-      role: 'R', company: 'C', startDate: '2023-01-01', isCurrent: true,
-      endDate: '2024-01-01', logoMediaId: 'm1', tags: ['React'],
+      role: 'R',
+      company: 'C',
+      startDate: '2023-01-01',
+      isCurrent: true,
+      endDate: '2024-01-01',
+      logoMediaId: 'm1',
+      tags: ['React'],
     } as any);
     const data = prisma.experience.create.mock.calls[0][0].data;
     expect(data.status).toBe('CURRENT');
@@ -54,7 +73,13 @@ describe('ExperiencesService', () => {
   });
 
   it('create derives PAST + keeps endDate when not current', async () => {
-    await service.create({ role: 'R', company: 'C', startDate: '2021-03-01', isCurrent: false, endDate: '2022-12-31' } as any);
+    await service.create({
+      role: 'R',
+      company: 'C',
+      startDate: '2021-03-01',
+      isCurrent: false,
+      endDate: '2022-12-31',
+    } as any);
     const data = prisma.experience.create.mock.calls[0][0].data;
     expect(data.status).toBe('PAST');
     expect(data.endDate).toEqual(new Date('2022-12-31'));
@@ -62,7 +87,9 @@ describe('ExperiencesService', () => {
 
   it('findOneAdmin throws NotFound when missing', async () => {
     prisma.experience.findUnique.mockResolvedValue(null);
-    await expect(service.findOneAdmin('nope')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.findOneAdmin('nope')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('listPublic forces published and orders by order asc then startDate desc', async () => {
@@ -75,7 +102,11 @@ describe('ExperiencesService', () => {
 
   it('update clears logo when logoMediaId is null and re-derives status', async () => {
     prisma.experience.findUnique.mockResolvedValue(sample());
-    await service.update('x1', { logoMediaId: null, isCurrent: false, endDate: '2022-01-01' } as any);
+    await service.update('x1', {
+      logoMediaId: null,
+      isCurrent: false,
+      endDate: '2022-01-01',
+    } as any);
     const data = prisma.experience.update.mock.calls[0][0].data;
     expect(data.logo).toEqual({ disconnect: true });
     expect(data.status).toBe('PAST');

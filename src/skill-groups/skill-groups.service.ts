@@ -69,7 +69,11 @@ export class SkillGroupsService {
         data: {
           ...data,
           ...(tagRows !== null
-            ? { tags: { create: tagRows.map((t, i) => ({ tagId: t.id, order: i })) } }
+            ? {
+                tags: {
+                  create: tagRows.map((t, i) => ({ tagId: t.id, order: i })),
+                },
+              }
             : {}),
         },
       });

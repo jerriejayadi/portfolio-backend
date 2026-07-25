@@ -31,7 +31,9 @@ export class ExperiencesService {
         description: dto.description ?? null,
         published: dto.published ?? true,
         order: dto.order ?? 0,
-        ...(dto.logoMediaId ? { logo: { connect: { id: dto.logoMediaId } } } : {}),
+        ...(dto.logoMediaId
+          ? { logo: { connect: { id: dto.logoMediaId } } }
+          : {}),
         tags: { create: tagRows.map((t, i) => ({ tagId: t.id, order: i })) },
       },
       include: experienceInclude,
@@ -94,7 +96,11 @@ export class ExperiencesService {
         data: {
           ...data,
           ...(tagRows !== null
-            ? { tags: { create: tagRows.map((t, i) => ({ tagId: t.id, order: i })) } }
+            ? {
+                tags: {
+                  create: tagRows.map((t, i) => ({ tagId: t.id, order: i })),
+                },
+              }
             : {}),
         },
       });

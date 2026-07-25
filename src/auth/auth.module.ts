@@ -24,7 +24,12 @@ import { GoogleVerifierService } from './google-verifier.service';
       }),
     }),
   ],
-  providers: [AuthService, JwtAuthGuard, SessionsService, GoogleVerifierService],
+  providers: [
+    AuthService,
+    JwtAuthGuard,
+    SessionsService,
+    GoogleVerifierService,
+  ],
   controllers: [AuthController],
   exports: [JwtAuthGuard, JwtModule],
 })

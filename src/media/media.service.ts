@@ -43,7 +43,8 @@ export class MediaService {
     limit = 20,
   ): Promise<{ data: Media[]; total: number; page: number; limit: number }> {
     const safePage = Number.isFinite(page) && page >= 1 ? Math.trunc(page) : 1;
-    const safeLimit = Number.isFinite(limit) && limit >= 1 ? Math.trunc(limit) : 20;
+    const safeLimit =
+      Number.isFinite(limit) && limit >= 1 ? Math.trunc(limit) : 20;
     const clampedLimit = Math.min(safeLimit, 100);
     const [data, total] = await Promise.all([
       this.prisma.media.findMany({
@@ -62,7 +63,11 @@ export class MediaService {
       select: {
         storageKey: true,
         _count: {
-          select: { entryImages: true, experienceLogos: true, profileAvatars: true },
+          select: {
+            entryImages: true,
+            experienceLogos: true,
+            profileAvatars: true,
+          },
         },
       },
     });
@@ -70,7 +75,9 @@ export class MediaService {
       throw new NotFoundException('Media not found');
     }
     const inUse =
-      media._count.entryImages + media._count.experienceLogos + media._count.profileAvatars;
+      media._count.entryImages +
+      media._count.experienceLogos +
+      media._count.profileAvatars;
     if (inUse > 0) {
       throw new ConflictException('Media is still used by content');
     }

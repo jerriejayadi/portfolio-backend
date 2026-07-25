@@ -14,7 +14,11 @@ describe('entry-status', () => {
   });
 
   it('rejects a status that belongs to another type', () => {
-    expect(() => assertValidStatus('PROJECT', 'ESSAY')).toThrow(BadRequestException);
-    expect(() => assertValidStatus('LAB', 'DELIVERED')).toThrow(BadRequestException);
+    expect(() => assertValidStatus('PROJECT', 'ESSAY')).toThrow(
+      BadRequestException,
+    );
+    expect(() => assertValidStatus('LAB', 'DELIVERED')).toThrow(
+      BadRequestException,
+    );
   });
 });

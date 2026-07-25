@@ -16,22 +16,37 @@ describe('GoogleVerifierService', () => {
   }
 
   it('returns sub/email/name for a valid token', async () => {
-    const service = make({ sub: 'g1', email: 'a@b.c', name: 'A', email_verified: true });
-    await expect(service.verify('t')).resolves.toEqual({ sub: 'g1', email: 'a@b.c', name: 'A' });
+    const service = make({
+      sub: 'g1',
+      email: 'a@b.c',
+      name: 'A',
+      email_verified: true,
+    });
+    await expect(service.verify('t')).resolves.toEqual({
+      sub: 'g1',
+      email: 'a@b.c',
+      name: 'A',
+    });
   });
 
   it('throws when verification fails', async () => {
     const service = make(null, true);
-    await expect(service.verify('t')).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(service.verify('t')).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
   });
 
   it('throws when the payload lacks sub/email', async () => {
     const service = make({ sub: 'g1', email_verified: true });
-    await expect(service.verify('t')).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(service.verify('t')).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
   });
 
   it('throws when the Google email is not verified', async () => {
     const service = make({ sub: 'g1', email: 'a@b.c', email_verified: false });
-    await expect(service.verify('t')).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(service.verify('t')).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
   });
 });

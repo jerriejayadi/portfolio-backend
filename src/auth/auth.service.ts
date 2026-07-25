@@ -48,7 +48,12 @@ export class AuthService {
     const ttlDays = Number(
       this.configService.get<string>('REFRESH_TOKEN_TTL_DAYS') ?? 30,
     );
-    await this.sessionsService.create(user.id, refreshToken, ttlDays, userAgent);
+    await this.sessionsService.create(
+      user.id,
+      refreshToken,
+      ttlDays,
+      userAgent,
+    );
     return { accessToken, refreshToken };
   }
 
@@ -125,11 +130,16 @@ export class AuthService {
     return { ...tokens, profile: toUserResponse(user) };
   }
 
-  async relinkGoogle(userId: string, idToken: string): Promise<{ success: true }> {
+  async relinkGoogle(
+    userId: string,
+    idToken: string,
+  ): Promise<{ success: true }> {
     const profile = await this.googleVerifier.verify(idToken);
     const owner = await this.usersService.findByGoogleId(profile.sub);
     if (owner && owner.id !== userId) {
-      throw new ConflictException('Google account already linked to another user');
+      throw new ConflictException(
+        'Google account already linked to another user',
+      );
     }
     await this.usersService.updateGoogleId(userId, profile.sub);
     return { success: true };

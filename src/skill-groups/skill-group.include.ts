@@ -18,6 +18,10 @@ export function toSkillGroupResponse(g: SkillGroupWithRelations) {
     order: g.order,
     createdAt: g.createdAt,
     updatedAt: g.updatedAt,
-    items: g.tags.map((t) => ({ id: t.tag.id, name: t.tag.name, slug: t.tag.slug })),
+    items: g.tags.map((t) => ({
+      id: t.tag.id,
+      name: t.tag.name,
+      slug: t.tag.slug,
+    })),
   };
 }

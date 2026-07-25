@@ -52,7 +52,11 @@ export class ProfileService {
         data: {
           ...data,
           ...(tagRows !== null
-            ? { coreStack: { create: tagRows.map((t, i) => ({ tagId: t.id, order: i })) } }
+            ? {
+                coreStack: {
+                  create: tagRows.map((t, i) => ({ tagId: t.id, order: i })),
+                },
+              }
             : {}),
         },
       });

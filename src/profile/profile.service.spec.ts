@@ -5,8 +5,17 @@ import { PrismaService } from '../prisma/prisma.service';
 import { TagsService } from '../tags/tags.service';
 
 const sample = (over: any = {}) => ({
-  id: 'singleton', name: 'Jerrie', role: 'FE', location: 'SBY', status: 'ok',
-  bio: 'b', avatar: null, avatarId: null, updatedAt: new Date(), coreStack: [], ...over,
+  id: 'singleton',
+  name: 'Jerrie',
+  role: 'FE',
+  location: 'SBY',
+  status: 'ok',
+  bio: 'b',
+  avatar: null,
+  avatarId: null,
+  updatedAt: new Date(),
+  coreStack: [],
+  ...over,
 });
 
 describe('ProfileService', () => {
@@ -21,7 +30,9 @@ describe('ProfileService', () => {
         update: jest.fn().mockResolvedValue(sample()),
       },
       profileTag: { deleteMany: jest.fn() },
-      $transaction: jest.fn((arg: any) => (typeof arg === 'function' ? arg(prisma) : Promise.all(arg))),
+      $transaction: jest.fn((arg: any) =>
+        typeof arg === 'function' ? arg(prisma) : Promise.all(arg),
+      ),
     };
     tags = { findOrCreateMany: jest.fn().mockResolvedValue([]) };
     const module: TestingModule = await Test.createTestingModule({
@@ -49,13 +60,21 @@ describe('ProfileService', () => {
 
   it('update writes only provided scalars and replaces coreStack when given', async () => {
     tags.findOrCreateMany.mockResolvedValue([{ id: 't1' }, { id: 't2' }]);
-    await service.update({ bio: 'new bio', coreStack: ['React', 'Vue'] } as any);
-    expect(prisma.profileTag.deleteMany).toHaveBeenCalledWith({ where: { profileId: 'singleton' } });
+    await service.update({
+      bio: 'new bio',
+      coreStack: ['React', 'Vue'],
+    } as any);
+    expect(prisma.profileTag.deleteMany).toHaveBeenCalledWith({
+      where: { profileId: 'singleton' },
+    });
     const arg = prisma.profile.update.mock.calls[0][0];
     expect(arg.where).toEqual({ id: 'singleton' });
     expect(arg.data.bio).toBe('new bio');
     expect(arg.data.name).toBeUndefined();
-    expect(arg.data.coreStack.create).toEqual([{ tagId: 't1', order: 0 }, { tagId: 't2', order: 1 }]);
+    expect(arg.data.coreStack.create).toEqual([
+      { tagId: 't1', order: 0 },
+      { tagId: 't2', order: 1 },
+    ]);
   });
 
   it('update disconnects avatar when avatarMediaId is null', async () => {

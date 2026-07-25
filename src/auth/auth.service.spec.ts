@@ -11,14 +11,40 @@ import { GoogleVerifierService } from './google-verifier.service';
 
 describe('AuthService', () => {
   let service: AuthService;
-  let users: { findByEmail: jest.Mock; findOne: jest.Mock; create: jest.Mock; findByGoogleId: jest.Mock; updateGoogleId: jest.Mock; updatePassword: jest.Mock };
-  let sessions: { create: jest.Mock; findValidByToken: jest.Mock; revokeById: jest.Mock; revokeByToken: jest.Mock; revokeAllForUser: jest.Mock };
+  let users: {
+    findByEmail: jest.Mock;
+    findOne: jest.Mock;
+    create: jest.Mock;
+    findByGoogleId: jest.Mock;
+    updateGoogleId: jest.Mock;
+    updatePassword: jest.Mock;
+  };
+  let sessions: {
+    create: jest.Mock;
+    findValidByToken: jest.Mock;
+    revokeById: jest.Mock;
+    revokeByToken: jest.Mock;
+    revokeAllForUser: jest.Mock;
+  };
   let jwt: { sign: jest.Mock };
   let google: { verify: jest.Mock };
 
   beforeEach(async () => {
-    users = { findByEmail: jest.fn(), findOne: jest.fn(), create: jest.fn(), findByGoogleId: jest.fn(), updateGoogleId: jest.fn(), updatePassword: jest.fn() };
-    sessions = { create: jest.fn(), findValidByToken: jest.fn(), revokeById: jest.fn(), revokeByToken: jest.fn(), revokeAllForUser: jest.fn() };
+    users = {
+      findByEmail: jest.fn(),
+      findOne: jest.fn(),
+      create: jest.fn(),
+      findByGoogleId: jest.fn(),
+      updateGoogleId: jest.fn(),
+      updatePassword: jest.fn(),
+    };
+    sessions = {
+      create: jest.fn(),
+      findValidByToken: jest.fn(),
+      revokeById: jest.fn(),
+      revokeByToken: jest.fn(),
+      revokeAllForUser: jest.fn(),
+    };
     jwt = { sign: jest.fn().mockReturnValue('access-jwt') };
     google = { verify: jest.fn() };
 
@@ -30,7 +56,10 @@ describe('AuthService', () => {
         { provide: SessionsService, useValue: sessions },
         { provide: GoogleVerifierService, useValue: google },
         { provide: JwtService, useValue: jwt },
-        { provide: ConfigService, useValue: { get: jest.fn().mockReturnValue(30) } },
+        {
+          provide: ConfigService,
+          useValue: { get: jest.fn().mockReturnValue(30) },
+        },
       ],
     }).compile();
 
@@ -44,7 +73,11 @@ describe('AuthService', () => {
   describe('refresh', () => {
     it('rotates: revokes the old session and issues a new pair', async () => {
       sessions.findValidByToken.mockResolvedValue({ id: 's1', userId: 'u1' });
-      users.findOne.mockResolvedValue({ id: 'u1', email: 'a@b.c', role: 'admin' });
+      users.findOne.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.c',
+        role: 'admin',
+      });
 
       const result = await service.refresh('old-raw', 'agent');
 
@@ -66,22 +99,38 @@ describe('AuthService', () => {
   describe('me', () => {
     it('returns the user response for a live user', async () => {
       users.findOne.mockResolvedValue({
-        id: 'u1', email: 'a@b.c', name: 'A', role: 'admin', avatarUrl: null,
+        id: 'u1',
+        email: 'a@b.c',
+        name: 'A',
+        role: 'admin',
+        avatarUrl: null,
       });
       const result = await service.me('u1');
-      expect(result).toEqual({ id: 'u1', email: 'a@b.c', name: 'A', role: 'admin', avatarUrl: null });
+      expect(result).toEqual({
+        id: 'u1',
+        email: 'a@b.c',
+        name: 'A',
+        role: 'admin',
+        avatarUrl: null,
+      });
     });
 
     it('throws Unauthorized when the user no longer exists', async () => {
       users.findOne.mockResolvedValue(null);
-      await expect(service.me('gone')).rejects.toBeInstanceOf(UnauthorizedException);
+      await expect(service.me('gone')).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
     });
   });
 
   describe('googleLogin', () => {
     it('logs in an existing user matched by googleId', async () => {
       google.verify.mockResolvedValue({ sub: 'g1', email: 'a@b.c' });
-      users.findByGoogleId.mockResolvedValue({ id: 'u1', email: 'a@b.c', role: 'admin' });
+      users.findByGoogleId.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.c',
+        role: 'admin',
+      });
       const result = await service.googleLogin('idtok');
       expect(result.accessToken).toBe('access-jwt');
       expect(users.updateGoogleId).not.toHaveBeenCalled();
@@ -90,8 +139,17 @@ describe('AuthService', () => {
     it('links googleId to an existing user matched by email', async () => {
       google.verify.mockResolvedValue({ sub: 'g1', email: 'a@b.c' });
       users.findByGoogleId.mockResolvedValue(null);
-      users.findByEmail.mockResolvedValue({ id: 'u1', email: 'a@b.c', role: 'admin' });
-      users.updateGoogleId.mockResolvedValue({ id: 'u1', email: 'a@b.c', role: 'admin', googleId: 'g1' });
+      users.findByEmail.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.c',
+        role: 'admin',
+      });
+      users.updateGoogleId.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.c',
+        role: 'admin',
+        googleId: 'g1',
+      });
       const result = await service.googleLogin('idtok');
       expect(users.updateGoogleId).toHaveBeenCalledWith('u1', 'g1');
       expect(result.accessToken).toBe('access-jwt');
@@ -101,7 +159,9 @@ describe('AuthService', () => {
       google.verify.mockResolvedValue({ sub: 'g1', email: 'new@b.c' });
       users.findByGoogleId.mockResolvedValue(null);
       users.findByEmail.mockResolvedValue(null);
-      await expect(service.googleLogin('idtok')).rejects.toBeInstanceOf(UnauthorizedException);
+      await expect(service.googleLogin('idtok')).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
     });
   });
 
@@ -134,7 +194,9 @@ describe('AuthService', () => {
     it('rejects when the sub belongs to a different user', async () => {
       google.verify.mockResolvedValue({ sub: 'g2', email: 'a@b.c' });
       users.findByGoogleId.mockResolvedValue({ id: 'other' });
-      await expect(service.relinkGoogle('u1', 'idtok')).rejects.toBeInstanceOf(ConflictException);
+      await expect(service.relinkGoogle('u1', 'idtok')).rejects.toBeInstanceOf(
+        ConflictException,
+      );
     });
   });
 
@@ -148,7 +210,9 @@ describe('AuthService', () => {
     it('rejects a wrong current password', async () => {
       const hash = await bcrypt.hash('right', 10);
       users.findOne.mockResolvedValue({ id: 'u1', passwordHash: hash });
-      await expect(service.changePassword('u1', 'wrong', 'newsecret123')).rejects.toBeInstanceOf(UnauthorizedException);
+      await expect(
+        service.changePassword('u1', 'wrong', 'newsecret123'),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
       expect(users.updatePassword).not.toHaveBeenCalled();
     });
   });

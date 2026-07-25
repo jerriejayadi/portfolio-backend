@@ -1,5 +1,18 @@
-import { Body, Controller, Post, Patch, Headers, Get, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Post,
+  Patch,
+  Headers,
+  Get,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -24,7 +37,10 @@ export class AuthController {
     type: UserResponseDto,
   })
   @ApiResponse({ status: 409, description: 'Email already registered.' })
-  register(@Body() registerDto: RegisterDto, @Headers('user-agent') ua?: string) {
+  register(
+    @Body() registerDto: RegisterDto,
+    @Headers('user-agent') ua?: string,
+  ) {
     return this.authService.register(registerDto, ua);
   }
 
@@ -79,7 +95,9 @@ export class AuthController {
   @Patch('google/relink')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Re-link the current account to a different Google identity' })
+  @ApiOperation({
+    summary: 'Re-link the current account to a different Google identity',
+  })
   relink(@CurrentUser() user: JwtPayload, @Body() dto: GoogleDto) {
     return this.authService.relinkGoogle(user.sub, dto.idToken);
   }
@@ -88,7 +106,14 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Set or change the account password' })
-  changePassword(@CurrentUser() user: JwtPayload, @Body() dto: ChangePasswordDto) {
-    return this.authService.changePassword(user.sub, dto.currentPassword, dto.newPassword);
+  changePassword(
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: ChangePasswordDto,
+  ) {
+    return this.authService.changePassword(
+      user.sub,
+      dto.currentPassword,
+      dto.newPassword,
+    );
   }
 }

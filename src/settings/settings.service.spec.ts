@@ -4,8 +4,15 @@ import { SettingsService } from './settings.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 const sample = (over: any = {}) => ({
-  id: 'singleton', siteTitle: 'JJ', domain: 'jerriejayadi.dev', theme: 'DARK',
-  github: null, linkedin: null, x: null, updatedAt: new Date(), ...over,
+  id: 'singleton',
+  siteTitle: 'JJ',
+  domain: 'jerriejayadi.dev',
+  theme: 'DARK',
+  github: null,
+  linkedin: null,
+  x: null,
+  updatedAt: new Date(),
+  ...over,
 });
 
 describe('SettingsService', () => {
@@ -20,7 +27,10 @@ describe('SettingsService', () => {
       },
     };
     const module: TestingModule = await Test.createTestingModule({
-      providers: [SettingsService, { provide: PrismaService, useValue: prisma }],
+      providers: [
+        SettingsService,
+        { provide: PrismaService, useValue: prisma },
+      ],
     }).compile();
     service = module.get(SettingsService);
   });
@@ -28,7 +38,9 @@ describe('SettingsService', () => {
   it('get returns the singleton settings', async () => {
     const res = await service.get();
     expect(res.id).toBe('singleton');
-    expect(prisma.siteSettings.findUnique).toHaveBeenCalledWith({ where: { id: 'singleton' } });
+    expect(prisma.siteSettings.findUnique).toHaveBeenCalledWith({
+      where: { id: 'singleton' },
+    });
   });
 
   it('get throws NotFound when missing', async () => {

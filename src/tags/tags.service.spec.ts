@@ -36,7 +36,11 @@ describe('TagsService', () => {
 
   it('findOrCreateMany upserts each name by slug and preserves order', async () => {
     prisma.tag.upsert.mockImplementation(({ create }: any) =>
-      Promise.resolve({ id: create.slug, name: create.name, slug: create.slug }),
+      Promise.resolve({
+        id: create.slug,
+        name: create.name,
+        slug: create.slug,
+      }),
     );
     const result = await service.findOrCreateMany(['React', 'Next.js']);
     expect(result.map((t) => t.slug)).toEqual(['react', 'next-js']);
@@ -48,22 +52,38 @@ describe('TagsService', () => {
 
   it('rename throws NotFound when the tag is missing', async () => {
     prisma.tag.findUnique.mockResolvedValue(null);
-    await expect(service.rename('x', 'New')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.rename('x', 'New')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('rename maps a unique-constraint error to Conflict', async () => {
-    prisma.tag.findUnique.mockResolvedValue({ id: 'x', name: 'Old', slug: 'old' });
+    prisma.tag.findUnique.mockResolvedValue({
+      id: 'x',
+      name: 'Old',
+      slug: 'old',
+    });
     prisma.tag.update.mockRejectedValue({ code: 'P2002' });
-    await expect(service.rename('x', 'Taken')).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.rename('x', 'Taken')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
   });
 
   it('remove unlinks from all join tables then deletes, in a transaction', async () => {
     prisma.tag.findUnique.mockResolvedValue({ id: 'x' });
     await service.remove('x');
-    expect(prisma.entryTag.deleteMany).toHaveBeenCalledWith({ where: { tagId: 'x' } });
-    expect(prisma.experienceTag.deleteMany).toHaveBeenCalledWith({ where: { tagId: 'x' } });
-    expect(prisma.skillGroupTag.deleteMany).toHaveBeenCalledWith({ where: { tagId: 'x' } });
-    expect(prisma.profileTag.deleteMany).toHaveBeenCalledWith({ where: { tagId: 'x' } });
+    expect(prisma.entryTag.deleteMany).toHaveBeenCalledWith({
+      where: { tagId: 'x' },
+    });
+    expect(prisma.experienceTag.deleteMany).toHaveBeenCalledWith({
+      where: { tagId: 'x' },
+    });
+    expect(prisma.skillGroupTag.deleteMany).toHaveBeenCalledWith({
+      where: { tagId: 'x' },
+    });
+    expect(prisma.profileTag.deleteMany).toHaveBeenCalledWith({
+      where: { tagId: 'x' },
+    });
     expect(prisma.tag.delete).toHaveBeenCalledWith({ where: { id: 'x' } });
     expect(prisma.$transaction).toHaveBeenCalled();
   });

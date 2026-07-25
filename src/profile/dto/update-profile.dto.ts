@@ -14,7 +14,10 @@ export class UpdateProfileDto {
   @ApiPropertyOptional() @IsOptional() @IsString() status?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() bio?: string;
 
-  @ApiPropertyOptional({ nullable: true, description: 'Media id, or null to clear' })
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Media id, or null to clear',
+  })
   @IsOptional()
   @ValidateIf((_o, v) => v !== null)
   @IsString()
