@@ -58,7 +58,11 @@ describe('AuthService', () => {
         { provide: JwtService, useValue: jwt },
         {
           provide: ConfigService,
-          useValue: { get: jest.fn().mockReturnValue(30) },
+          useValue: {
+            get: jest.fn((key: string) =>
+              key === 'REFRESH_TOKEN_TTL_DAYS' ? 30 : 4,
+            ),
+          },
         },
       ],
     }).compile();

@@ -1,25 +1,13 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule, ConfigService } from '@nestjs/config';
-import { JwtModule } from '@nestjs/jwt';
+import { AuthModule } from '../auth/auth.module';
 import { MediaService } from './media.service';
 import { MediaController } from './media.controller';
 import { StorageModule } from '../storage/storage.module';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
 @Module({
-  imports: [
-    StorageModule,
-    JwtModule.registerAsync({
-      imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        secret: configService.get<string>('JWT_SECRET'),
-        signOptions: { expiresIn: '1h' },
-      }),
-    }),
-  ],
+  imports: [AuthModule, StorageModule],
   controllers: [MediaController],
-  providers: [MediaService, JwtAuthGuard],
+  providers: [MediaService],
   exports: [MediaService],
 })
 export class MediaModule {}

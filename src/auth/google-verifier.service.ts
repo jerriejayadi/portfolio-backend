@@ -14,7 +14,7 @@ export class GoogleVerifierService {
   private readonly clientId: string;
 
   constructor(private readonly configService: ConfigService) {
-    this.clientId = this.configService.get<string>('GOOGLE_CLIENT_ID') ?? '';
+    this.clientId = this.configService.getOrThrow<string>('GOOGLE_CLIENT_ID');
     this.client = new OAuth2Client(this.clientId);
   }
 

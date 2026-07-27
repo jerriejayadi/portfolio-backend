@@ -1,0 +1,28 @@
+# Production stack for the VPS. Local development still uses docker-compose.yml
+# (Postgres only) with the API running natively via `npm run start:dev`.
+#
+# The database is Neon (managed), so nothing Postgres-shaped runs here — this
+# file only runs the API. nginx sits on the host and proxies to 127.0.0.1:3000.
+#
+# Usage on the VPS:
+#   docker compose -f docker-compose.prod.yml pull
+#   docker compose -f docker-compose.prod.yml up -d
+#
+# Values come from a .env file sitting next to this one (chmod 600, never in git):
+#   DATABASE_URL  Neon POOLED string (-pooler host) — used by the app
+#   DIRECT_URL    Neon DIRECT string (no -pooler)   — used by migrations only
+#   JWT_SECRET, GOOGLE_CLIENT_ID, R2_*, CORS_ORIGINS
+
+services:
+  api:
+    # Built and pushed by CI — the VPS never compiles anything.
+    image: ${API_IMAGE:-ghcr.io/jerriejayadi/portfolio-backend:latest}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      APP_PORT: 3000
+    ports:
+      # Bound to 127.0.0.1 on purpose: nginx runs on the host and proxies here.
+      # Without the explicit loopback address Docker would publish on 0.0.0.0,
+      # exposing the API directly to the internet and bypassing nginx and TLS.
+      - '127.0.0.1:3000:3000'

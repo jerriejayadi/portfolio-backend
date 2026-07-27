@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiHeader,
   ApiOperation,
   ApiResponse,
   ApiTags,
@@ -24,6 +25,18 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { CurrentUser } from './decorators/current-user.decorator';
 import type { JwtPayload } from './types/jwt-payload';
 
+/**
+ * The Swagger CLI plugin emits `@Headers('user-agent')` as a required header,
+ * ignoring the optional `?` marker. The header is only recorded on the session
+ * row for audit purposes, so declare it optional explicitly.
+ */
+const OptionalUserAgent = () =>
+  ApiHeader({
+    name: 'user-agent',
+    required: false,
+    description: 'Recorded on the session for device auditing. Optional.',
+  });
+
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
@@ -37,6 +50,7 @@ export class AuthController {
     type: UserResponseDto,
   })
   @ApiResponse({ status: 409, description: 'Email already registered.' })
+  @OptionalUserAgent()
   register(
     @Body() registerDto: RegisterDto,
     @Headers('user-agent') ua?: string,
@@ -52,18 +66,21 @@ export class AuthController {
     type: UserResponseDto,
   })
   @ApiResponse({ status: 401, description: 'Invalid credentials.' })
+  @OptionalUserAgent()
   login(@Body() loginDto: LoginDto, @Headers('user-agent') ua?: string) {
     return this.authService.login(loginDto, ua);
   }
 
   @Post('google')
   @ApiOperation({ summary: 'Sign in with a Google ID token' })
+  @OptionalUserAgent()
   google(@Body() dto: GoogleDto, @Headers('user-agent') ua?: string) {
     return this.authService.googleLogin(dto.idToken, ua);
   }
 
   @Post('refresh')
   @ApiOperation({ summary: 'Rotate refresh token' })
+  @OptionalUserAgent()
   refresh(@Body() dto: RefreshDto, @Headers('user-agent') ua?: string) {
     return this.authService.refresh(dto.refreshToken, ua);
   }

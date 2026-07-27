@@ -4,7 +4,7 @@ import { GoogleVerifierService } from './google-verifier.service';
 describe('GoogleVerifierService', () => {
   function make(payload: unknown, throws = false) {
     const service = new GoogleVerifierService({
-      get: () => 'client-id',
+      getOrThrow: () => 'client-id',
     } as never);
     // @ts-expect-error override the private client for the test
     service.client = {

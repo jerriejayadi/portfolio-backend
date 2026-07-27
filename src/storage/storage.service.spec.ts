@@ -7,9 +7,10 @@ function makeConfig(overrides: Record<string, string> = {}) {
     R2_SECRET_ACCESS_KEY: 'secret',
     R2_BUCKET: 'bucket',
     R2_PUBLIC_URL: 'https://cdn.test',
+    R2_PRESIGN_TTL_SECONDS: '300',
     ...overrides,
   };
-  return { get: (k: string) => base[k] } as never;
+  return { getOrThrow: (k: string) => base[k] } as never;
 }
 
 describe('StorageService', () => {

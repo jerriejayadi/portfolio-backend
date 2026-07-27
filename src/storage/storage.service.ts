@@ -14,20 +14,25 @@ export class StorageService {
   private readonly client: S3Client;
   private readonly bucket: string;
   private readonly publicBase: string;
+  private readonly presignTtlSeconds: number;
 
   constructor(private readonly configService: ConfigService) {
-    const accountId = this.configService.get<string>('R2_ACCOUNT_ID') ?? '';
-    this.bucket = this.configService.get<string>('R2_BUCKET') ?? '';
-    this.publicBase = (
-      this.configService.get<string>('R2_PUBLIC_URL') ?? ''
-    ).replace(/\/+$/, '');
+    const accountId = this.configService.getOrThrow<string>('R2_ACCOUNT_ID');
+    this.bucket = this.configService.getOrThrow<string>('R2_BUCKET');
+    this.publicBase = this.configService
+      .getOrThrow<string>('R2_PUBLIC_URL')
+      .replace(/\/+$/, '');
+    this.presignTtlSeconds = Number(
+      this.configService.getOrThrow('R2_PRESIGN_TTL_SECONDS'),
+    );
     this.client = new S3Client({
       region: 'auto',
       endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
       credentials: {
-        accessKeyId: this.configService.get<string>('R2_ACCESS_KEY_ID') ?? '',
-        secretAccessKey:
-          this.configService.get<string>('R2_SECRET_ACCESS_KEY') ?? '',
+        accessKeyId: this.configService.getOrThrow<string>('R2_ACCESS_KEY_ID'),
+        secretAccessKey: this.configService.getOrThrow<string>(
+          'R2_SECRET_ACCESS_KEY',
+        ),
       },
     });
   }
@@ -48,7 +53,7 @@ export class StorageService {
       ContentType: contentType,
     });
     return getSignedUrl(this.client, command, {
-      expiresIn: 300,
+      expiresIn: this.presignTtlSeconds,
       signableHeaders: new Set(['content-type']),
     });
   }

@@ -38,6 +38,10 @@ export class AuthService {
     private readonly configService: ConfigService,
   ) {}
 
+  private get bcryptRounds(): number {
+    return Number(this.configService.get('BCRYPT_ROUNDS') ?? 10);
+  }
+
   private async issueTokens(user: User, userAgent?: string) {
     const accessToken = this.jwtService.sign({
       sub: user.id,
@@ -46,7 +50,7 @@ export class AuthService {
     });
     const refreshToken = generateRefreshToken();
     const ttlDays = Number(
-      this.configService.get<string>('REFRESH_TOKEN_TTL_DAYS') ?? 30,
+      this.configService.get('REFRESH_TOKEN_TTL_DAYS') ?? 30,
     );
     await this.sessionsService.create(
       user.id,
@@ -68,7 +72,10 @@ export class AuthService {
     if (existing) {
       throw new ConflictException('Email already registered');
     }
-    const hashedPassword = await bcrypt.hash(registerDto.password, 10);
+    const hashedPassword = await bcrypt.hash(
+      registerDto.password,
+      this.bcryptRounds,
+    );
     const user = await this.usersService.create({
       ...registerDto,
       password: hashedPassword,
@@ -162,7 +169,7 @@ export class AuthService {
         throw new UnauthorizedException('Current password is incorrect');
       }
     }
-    const hash = await bcrypt.hash(newPassword, 10);
+    const hash = await bcrypt.hash(newPassword, this.bcryptRounds);
     await this.usersService.updatePassword(userId, hash);
     return { success: true };
   }
