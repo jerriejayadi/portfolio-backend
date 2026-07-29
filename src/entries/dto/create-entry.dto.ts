@@ -7,6 +7,8 @@ import {
   IsOptional,
   IsString,
   IsNotEmpty,
+  IsUrl,
+  ValidateIf,
 } from 'class-validator';
 
 const TYPES = ['PROJECT', 'LAB', 'THOUGHT'] as const;
@@ -43,6 +45,26 @@ export class CreateEntryDto {
   @IsOptional()
   @IsString()
   body?: string;
+
+  @ApiPropertyOptional({
+    description: 'Public source repository url. Send null or "" to clear it.',
+    example: 'https://github.com/jerriejayadi/portfolio-v3',
+    nullable: true,
+  })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null && value !== '')
+  @IsUrl()
+  repoUrl?: string | null;
+
+  @ApiPropertyOptional({
+    description: 'Live production url. Send null or "" to clear it.',
+    example: 'https://jerriejayadi.com',
+    nullable: true,
+  })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null && value !== '')
+  @IsUrl()
+  liveUrl?: string | null;
 
   @ApiProperty({ enum: STATUSES })
   @IsIn(STATUSES)

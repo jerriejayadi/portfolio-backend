@@ -23,6 +23,8 @@ export function toEntryResponse(entry: EntryWithRelations) {
     slug: entry.slug,
     summary: entry.summary,
     body: entry.body,
+    repoUrl: entry.repoUrl,
+    liveUrl: entry.liveUrl,
     status: entry.status,
     published: entry.published,
     year: entry.year,

@@ -18,6 +18,12 @@ import { CreateEntryDto } from './dto/create-entry.dto';
 import { UpdateEntryDto } from './dto/update-entry.dto';
 import { QueryEntriesDto } from './dto/query-entries.dto';
 
+/** Treats an empty string the same as an absent url, so clearing a field in the CMS stores null. */
+function normalizeUrl(value: string | null | undefined): string | null {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : null;
+}
+
 @Injectable()
 export class EntriesService {
   constructor(
@@ -41,6 +47,8 @@ export class EntriesService {
           slug,
           summary: dto.summary ?? null,
           body: dto.body ?? null,
+          repoUrl: normalizeUrl(dto.repoUrl),
+          liveUrl: normalizeUrl(dto.liveUrl),
           status: dto.status as EntryStatus,
           published,
           publishedAt: published ? new Date() : null,
@@ -98,6 +106,8 @@ export class EntriesService {
     }
     if (dto.summary !== undefined) data.summary = dto.summary;
     if (dto.body !== undefined) data.body = dto.body;
+    if (dto.repoUrl !== undefined) data.repoUrl = normalizeUrl(dto.repoUrl);
+    if (dto.liveUrl !== undefined) data.liveUrl = normalizeUrl(dto.liveUrl);
     if (dto.status !== undefined) data.status = dto.status as EntryStatus;
     if (dto.year !== undefined) data.year = dto.year;
     if (dto.published !== undefined) {

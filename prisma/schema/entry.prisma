@@ -20,6 +20,8 @@ model Entry {
   slug        String
   summary     String?
   body        String?
+  repoUrl     String?     @map("repo_url")
+  liveUrl     String?     @map("live_url")
   status      EntryStatus
   published   Boolean     @default(false)
   year        Int?
