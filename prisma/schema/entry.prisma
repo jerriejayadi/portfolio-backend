@@ -8,7 +8,7 @@ enum EntryStatus {
   DELIVERED
   ON_PROGRESS
   BETA
-  SHELVED
+  ARCHIVED
   ESSAY
   DRAFT
   /// Retired: no entry uses it and it is not offered by the API or CMS.

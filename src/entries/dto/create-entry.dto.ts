@@ -16,7 +16,7 @@ const STATUSES = [
   'DELIVERED',
   'ON_PROGRESS',
   'BETA',
-  'SHELVED',
+  'ARCHIVED',
   'ESSAY',
   'DRAFT',
 ] as const;

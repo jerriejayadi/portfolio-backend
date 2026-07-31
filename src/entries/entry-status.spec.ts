@@ -7,7 +7,7 @@ describe('entry-status', () => {
       'ON_PROGRESS',
       'DELIVERED',
       'BETA',
-      'SHELVED',
+      'ARCHIVED',
     ]);
     expect(STATUSES_BY_TYPE.LAB).toEqual(STATUSES_BY_TYPE.PROJECT);
     expect(STATUSES_BY_TYPE.THOUGHT).toEqual(['ESSAY', 'DRAFT']);
@@ -25,7 +25,7 @@ describe('entry-status', () => {
     expect(() => assertValidStatus('LAB', 'DRAFT')).toThrow(
       BadRequestException,
     );
-    expect(() => assertValidStatus('THOUGHT', 'SHELVED')).toThrow(
+    expect(() => assertValidStatus('THOUGHT', 'ARCHIVED')).toThrow(
       BadRequestException,
     );
   });
@@ -33,7 +33,7 @@ describe('entry-status', () => {
   it('lets projects and labs share the same statuses', () => {
     expect(() => assertValidStatus('LAB', 'DELIVERED')).not.toThrow();
     expect(() => assertValidStatus('PROJECT', 'BETA')).not.toThrow();
-    expect(() => assertValidStatus('PROJECT', 'SHELVED')).not.toThrow();
+    expect(() => assertValidStatus('PROJECT', 'ARCHIVED')).not.toThrow();
   });
 
   it('no longer offers the retired SNIPPET status', () => {
