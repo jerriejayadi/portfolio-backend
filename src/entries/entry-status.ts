@@ -1,9 +1,22 @@
 import { BadRequestException } from '@nestjs/common';
 import { EntryType, EntryStatus } from '../../generated/prisma/client.js';
 
+/**
+ * Projects and labs share one vocabulary: the difference between them is the
+ * kind of work, not the states that work can be in. THOUGHT keeps its own.
+ *
+ * SHELVED covers work that was built but never launched, or discontinued.
+ */
+const WORK_STATUSES: EntryStatus[] = [
+  'ON_PROGRESS',
+  'DELIVERED',
+  'BETA',
+  'SHELVED',
+];
+
 export const STATUSES_BY_TYPE: Record<EntryType, EntryStatus[]> = {
-  PROJECT: ['DELIVERED', 'ON_PROGRESS'],
-  LAB: ['BETA', 'SNIPPET'],
+  PROJECT: WORK_STATUSES,
+  LAB: WORK_STATUSES,
   THOUGHT: ['ESSAY', 'DRAFT'],
 };
 

@@ -8,9 +8,12 @@ enum EntryStatus {
   DELIVERED
   ON_PROGRESS
   BETA
-  SNIPPET
+  SHELVED
   ESSAY
   DRAFT
+  /// Retired: no entry uses it and it is not offered by the API or CMS.
+  /// Kept so the Postgres enum does not need recreating.
+  SNIPPET
 }
 
 model Entry {
