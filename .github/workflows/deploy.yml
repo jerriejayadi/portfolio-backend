@@ -85,3 +85,21 @@ jobs:
             echo "⚠️ Dokploy returned HTTP $HTTP_CODE"
             exit 1
           fi
+          
+      - name: Join Tailscale
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Trigger Dokploy deploy (home server)
+        run: |
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" \
+            -X POST "${{ secrets.DOKPLOY_HOME_WEBHOOK_URL }}")
+          if [ "$HTTP_CODE" -ge 200 ] && [ "$HTTP_CODE" -lt 300 ]; then
+            echo "✅ Home server deploy triggered (HTTP $HTTP_CODE)"
+          else
+            echo "⚠️ Home server Dokploy returned HTTP $HTTP_CODE"
+            exit 1
+          fi
