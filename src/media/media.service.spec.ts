@@ -110,7 +110,7 @@ describe('MediaService', () => {
     prisma.media.findUnique.mockResolvedValue({
       id: 'm1',
       storageKey: 'uploads/k.png',
-      _count: { entryImages: 0, experienceLogos: 0, profileAvatars: 0 },
+      _count: { entryImages: 0, experienceLogos: 0, profileAvatars: 0, connectionPhotos: 0 },
     });
     await service.remove('m1');
     expect(prisma.media.delete).toHaveBeenCalledWith({ where: { id: 'm1' } });
@@ -133,12 +133,29 @@ describe('MediaService', () => {
     prisma.media.findUnique.mockResolvedValue({
       id: 'm1',
       storageKey: 'uploads/k.png',
-      _count: { entryImages: 0, experienceLogos: 1, profileAvatars: 0 },
+      _count: { entryImages: 0, experienceLogos: 1, profileAvatars: 0, connectionPhotos: 0 },
     });
     await expect(service.remove('m1')).rejects.toBeInstanceOf(
       ConflictException,
     );
     expect(prisma.media.delete).not.toHaveBeenCalled();
     expect(storage.delete).not.toHaveBeenCalled();
+  });
+
+  it('remove throws Conflict when media is used as a connection photo', async () => {
+    prisma.media.findUnique.mockResolvedValue({
+      id: 'm1',
+      storageKey: 'uploads/k.png',
+      _count: {
+        entryImages: 0,
+        experienceLogos: 0,
+        profileAvatars: 0,
+        connectionPhotos: 1,
+      },
+    });
+    await expect(service.remove('m1')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(prisma.media.delete).not.toHaveBeenCalled();
   });
 });

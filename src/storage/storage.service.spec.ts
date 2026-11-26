@@ -34,4 +34,27 @@ describe('StorageService', () => {
     expect(typeof url).toBe('string');
     expect(url).toContain('https://');
   });
+
+  it('buildKey uses a custom prefix', () => {
+    const s = new StorageService(makeConfig());
+    expect(s.buildKey('Me.PNG', 'uploads/connections/c1')).toMatch(
+      /^uploads\/connections\/c1\/[0-9a-f-]{36}-me\.png$/,
+    );
+  });
+
+  it('headSize returns ContentLength', async () => {
+    const s = new StorageService(makeConfig());
+    (s as any).client = { send: jest.fn().mockResolvedValue({ ContentLength: 1234 }) };
+    await expect(s.headSize('k')).resolves.toBe(1234);
+  });
+
+  it('headSize returns null when the object is missing', async () => {
+    const s = new StorageService(makeConfig());
+    const err = Object.assign(new Error('NotFound'), {
+      name: 'NotFound',
+      $metadata: { httpStatusCode: 404 },
+    });
+    (s as any).client = { send: jest.fn().mockRejectedValue(err) };
+    await expect(s.headSize('k')).resolves.toBeNull();
+  });
 });

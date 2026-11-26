@@ -9,9 +9,10 @@ model Media {
   alt        String?
   createdAt  DateTime @default(now()) @map("created_at")
 
-  entryImages     EntryImage[]
-  experienceLogos Experience[]
-  profileAvatars  Profile[]
+  entryImages      EntryImage[]
+  experienceLogos  Experience[]
+  profileAvatars   Profile[]
+  connectionPhotos Connection[]
 
   @@map("media")
 }

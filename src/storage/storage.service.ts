@@ -6,6 +6,7 @@ import {
   S3Client,
   PutObjectCommand,
   DeleteObjectCommand,
+  HeadObjectCommand,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
@@ -37,13 +38,13 @@ export class StorageService {
     });
   }
 
-  buildKey(filename: string): string {
+  buildKey(filename: string, prefix = 'uploads'): string {
     const ext = extname(filename).toLowerCase();
     const stem = basename(filename, extname(filename))
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '');
-    return `uploads/${randomUUID()}-${stem}${ext}`;
+    return `${prefix}/${randomUUID()}-${stem}${ext}`;
   }
 
   getUploadUrl(key: string, contentType: string): Promise<string> {
@@ -66,5 +67,24 @@ export class StorageService {
     await this.client.send(
       new DeleteObjectCommand({ Bucket: this.bucket, Key: key }),
     );
+  }
+
+  /** Size in bytes of an uploaded object, or null when it doesn't exist. */
+  async headSize(key: string): Promise<number | null> {
+    try {
+      const head = await this.client.send(
+        new HeadObjectCommand({ Bucket: this.bucket, Key: key }),
+      );
+      return head.ContentLength ?? null;
+    } catch (error) {
+      const e = error as {
+        name?: string;
+        $metadata?: { httpStatusCode?: number };
+      };
+      if (e.name === 'NotFound' || e.$metadata?.httpStatusCode === 404) {
+        return null;
+      }
+      throw error;
+    }
   }
 }

@@ -67,6 +67,7 @@ export class MediaService {
             entryImages: true,
             experienceLogos: true,
             profileAvatars: true,
+            connectionPhotos: true,
           },
         },
       },
@@ -77,7 +78,8 @@ export class MediaService {
     const inUse =
       media._count.entryImages +
       media._count.experienceLogos +
-      media._count.profileAvatars;
+      media._count.profileAvatars +
+      media._count.connectionPhotos;
     if (inUse > 0) {
       throw new ConflictException('Media is still used by content');
     }

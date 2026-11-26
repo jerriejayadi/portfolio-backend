@@ -1,0 +1,44 @@
+enum TestimonySource {
+  self // person wrote it in the invite form
+  relayed // Jerrie pasted the person's own words (e.g. from chat)
+}
+
+enum ConnectionStatus {
+  draft // created, not invited yet
+  invited // link copied/sent
+  confirmed // person submitted form + accepted T&C
+  published // visible publicly
+  hidden // taken down by Jerrie (only Jerrie can hide)
+}
+
+model Connection {
+  id     String           @id @default(uuid())
+  status ConnectionStatus @default(draft)
+
+  // person-owned (Jerrie may prefill before they submit)
+  fullName        String           @map("full_name")
+  role            String?
+  githubUsername  String?          @map("github_username")
+  photoId         String?          @map("photo_id")
+  photo           Media?           @relation(fields: [photoId], references: [id])
+  testimony       String?
+  testimonySource TestimonySource? @map("testimony_source")
+
+  // Jerrie-owned
+  description String?
+  featured    Boolean @default(false)
+  order       Int     @default(0)
+  consentNote String? @map("consent_note") // never public
+
+  // invite + consent
+  inviteToken  String    @unique @map("invite_token")
+  consentAt    DateTime? @map("consent_at")
+  termsVersion String?   @map("terms_version")
+  submittedAt  DateTime? @map("submitted_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([status, featured, order])
+  @@map("connections")
+}
