@@ -1,0 +1,23 @@
+/** Shared test fixture for connection rows (with the `photo` include). */
+export const sampleConnection = (over: Record<string, unknown> = {}): any => ({
+  id: 'c1',
+  status: 'draft',
+  fullName: 'Ada Lovelace',
+  role: 'Engineer @ Analytical',
+  githubUsername: null,
+  photoId: null,
+  photo: null,
+  testimony: null,
+  testimonySource: null,
+  description: 'Met at a meetup',
+  featured: false,
+  order: 0,
+  consentNote: null,
+  inviteToken: 'tok_abcdefghijklmnopqrstuvwxyz0123',
+  consentAt: null,
+  termsVersion: null,
+  submittedAt: null,
+  createdAt: new Date('2026-11-26T00:00:00Z'),
+  updatedAt: new Date('2026-11-26T00:00:00Z'),
+  ...over,
+});
