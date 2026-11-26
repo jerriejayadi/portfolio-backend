@@ -15,6 +15,7 @@ import { ExperiencesModule } from './experiences/experiences.module';
 import { SkillGroupsModule } from './skill-groups/skill-groups.module';
 import { ProfileModule } from './profile/profile.module';
 import { SettingsModule } from './settings/settings.module';
+import { ConnectionsModule } from './connections/connections.module';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { SettingsModule } from './settings/settings.module';
     SkillGroupsModule,
     ProfileModule,
     SettingsModule,
+    ConnectionsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
