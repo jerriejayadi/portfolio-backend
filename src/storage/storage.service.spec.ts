@@ -57,4 +57,10 @@ describe('StorageService', () => {
     (s as any).client = { send: jest.fn().mockRejectedValue(err) };
     await expect(s.headSize('k')).resolves.toBeNull();
   });
+
+  it('getUploadUrl signs content-length when given', async () => {
+    const s = new StorageService(makeConfig());
+    const url = await s.getUploadUrl('uploads/x.png', 'image/png', 1234);
+    expect(url).toContain('content-length');
+  });
 });

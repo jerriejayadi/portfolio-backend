@@ -11,6 +11,14 @@ export class PresignInvitePhotoDto {
   @IsString()
   @IsNotEmpty()
   contentType!: string;
+
+  @ApiProperty({
+    example: 204800,
+    description: 'File size in bytes; signed into the upload URL',
+  })
+  @IsInt()
+  @Min(1)
+  size!: number;
 }
 
 export class RegisterInvitePhotoDto {

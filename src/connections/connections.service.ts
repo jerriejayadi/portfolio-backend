@@ -1,9 +1,11 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { MediaService } from '../media/media.service';
 import {
   CONNECTION_INCLUDE,
   hasConsent,
@@ -21,6 +23,23 @@ function blankToNull(value: string | null | undefined): string | null {
   return trimmed ? trimmed : null;
 }
 
+/**
+ * Deletes a connection's photo (row + stored object). Skips it when other
+ * content still uses it: MediaService refuses those with a Conflict.
+ */
+export async function removePhoto(media: MediaService, photoId: string) {
+  try {
+    await media.remove(photoId);
+  } catch (error) {
+    if (
+      error instanceof ConflictException ||
+      error instanceof NotFoundException
+    )
+      return;
+    throw error;
+  }
+}
+
 /** Fields the person owns once they have submitted the invite form. */
 const PERSON_FIELDS = [
   'fullName',
@@ -31,7 +50,10 @@ const PERSON_FIELDS = [
 
 @Injectable()
 export class ConnectionsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly media: MediaService,
+  ) {}
 
   async list() {
     const rows = await this.prisma.connection.findMany({
@@ -114,6 +136,18 @@ export class ConnectionsService {
     if (dto.consentNote !== undefined)
       data.consentNote = blankToNull(dto.consentNote);
 
+    // A published entry must keep recorded consent.
+    const note =
+      'consentNote' in data
+        ? (data.consentNote as string | null)
+        : current.consentNote;
+    if (
+      current.status === 'published' &&
+      !hasConsent({ consentAt: current.consentAt, consentNote: note })
+    ) {
+      throw new BadRequestException('Consent required: add a consent note');
+    }
+
     return this.save(id, data);
   }
 
@@ -158,8 +192,9 @@ export class ConnectionsService {
   }
 
   async remove(id: string) {
-    await this.getRow(id);
+    const current = await this.getRow(id);
     await this.prisma.connection.delete({ where: { id } });
+    if (current.photoId) await removePhoto(this.media, current.photoId);
     return { success: true as const };
   }
 

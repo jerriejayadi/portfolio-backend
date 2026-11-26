@@ -8,6 +8,7 @@ import { StorageService } from '../storage/storage.service';
 import { MediaService } from '../media/media.service';
 import { CONNECTION_INCLUDE, toInviteView } from './connection.mapper';
 import { TERMS_VERSION } from './terms';
+import { removePhoto } from './connections.service';
 import { SubmitInviteDto } from './dto/submit-invite.dto';
 import {
   PresignInvitePhotoDto,
@@ -23,6 +24,11 @@ const MIME_BY_EXT: Record<string, string> = {
   '.webp': 'image/webp',
 };
 const ALLOWED_MIMES = new Set(Object.values(MIME_BY_EXT));
+const EXT_BY_MIME: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+};
 
 function blankToNull(value: string | null | undefined): string | null {
   const trimmed = value?.trim();
@@ -80,8 +86,20 @@ export class InviteService {
     if (!ALLOWED_MIMES.has(dto.contentType)) {
       throw new BadRequestException('Photo must be a JPG, PNG or WebP image');
     }
-    const key = this.storage.buildKey(dto.filename, photoPrefix(current.id));
-    const uploadUrl = await this.storage.getUploadUrl(key, dto.contentType);
+    if (dto.size > MAX_PHOTO_BYTES) {
+      throw new BadRequestException('Photo must be 2 MB or smaller');
+    }
+    // The stored extension follows the declared type, never the filename.
+    const stem = dto.filename.replace(/\.[^.]*$/, '') || 'photo';
+    const key = this.storage.buildKey(
+      `${stem}${EXT_BY_MIME[dto.contentType]}`,
+      photoPrefix(current.id),
+    );
+    const uploadUrl = await this.storage.getUploadUrl(
+      key,
+      dto.contentType,
+      dto.size,
+    );
     return { uploadUrl, key };
   }
 
@@ -116,6 +134,9 @@ export class InviteService {
       data: { photoId: saved.id },
       include: CONNECTION_INCLUDE,
     });
+    if (current.photoId && current.photoId !== saved.id) {
+      await removePhoto(this.media, current.photoId);
+    }
     return toInviteView(row);
   }
 

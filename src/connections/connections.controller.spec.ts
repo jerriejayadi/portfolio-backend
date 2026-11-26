@@ -45,7 +45,11 @@ describe('connections controllers', () => {
     const c = new PublicInviteController(svc);
     await c.get('t');
     await c.submit('t', { fullName: 'A' } as any);
-    await c.presignPhoto('t', { filename: 'a.png', contentType: 'image/png' });
+    await c.presignPhoto('t', {
+      filename: 'a.png',
+      contentType: 'image/png',
+      size: 1,
+    });
     await c.registerPhoto('t', { key: 'k' });
     expect(svc.get).toHaveBeenCalledWith('t');
     expect(svc.submit).toHaveBeenCalledWith('t', { fullName: 'A' });

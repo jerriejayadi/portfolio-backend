@@ -47,15 +47,23 @@ export class StorageService {
     return `${prefix}/${randomUUID()}-${stem}${ext}`;
   }
 
-  getUploadUrl(key: string, contentType: string): Promise<string> {
+  getUploadUrl(
+    key: string,
+    contentType: string,
+    contentLength?: number,
+  ): Promise<string> {
     const command = new PutObjectCommand({
       Bucket: this.bucket,
       Key: key,
       ContentType: contentType,
+      ...(contentLength !== undefined ? { ContentLength: contentLength } : {}),
     });
+    // A signed content-length makes R2 reject a body of any other size.
+    const signed = ['content-type'];
+    if (contentLength !== undefined) signed.push('content-length');
     return getSignedUrl(this.client, command, {
       expiresIn: this.presignTtlSeconds,
-      signableHeaders: new Set(['content-type']),
+      signableHeaders: new Set(signed),
     });
   }
 

@@ -37,6 +37,7 @@ describe('InviteService', () => {
       create: jest
         .fn()
         .mockResolvedValue({ id: 'm9', url: 'https://cdn/p.png' }),
+      remove: jest.fn().mockResolvedValue({ success: true }),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -116,6 +117,7 @@ describe('InviteService', () => {
       service.presignPhoto(TOKEN, {
         filename: 'a.gif',
         contentType: 'image/gif',
+        size: 100,
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
@@ -125,6 +127,7 @@ describe('InviteService', () => {
     const res = await service.presignPhoto(TOKEN, {
       filename: 'me.png',
       contentType: 'image/png',
+      size: 1000,
     });
     expect(res.key.startsWith('uploads/connections/c1/')).toBe(true);
     expect(res.uploadUrl).toBe('https://signed');
@@ -199,5 +202,49 @@ describe('InviteService', () => {
     await expect(service.submit(TOKEN, submitDto())).rejects.toBeInstanceOf(
       NotFoundException,
     );
+  });
+
+  it('presignPhoto rejects a declared size over 2 MB', async () => {
+    existing();
+    await expect(
+      service.presignPhoto(TOKEN, {
+        filename: 'big.png',
+        contentType: 'image/png',
+        size: 2_097_153,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(storage.getUploadUrl).not.toHaveBeenCalled();
+  });
+
+  it('presignPhoto signs the declared content length', async () => {
+    existing();
+    await service.presignPhoto(TOKEN, {
+      filename: 'me.png',
+      contentType: 'image/png',
+      size: 1234,
+    });
+    expect(storage.getUploadUrl).toHaveBeenCalledWith(
+      expect.any(String),
+      'image/png',
+      1234,
+    );
+  });
+
+  it('presignPhoto takes the key extension from the content type, not the filename', async () => {
+    existing({ id: 'c1' });
+    const res = await service.presignPhoto(TOKEN, {
+      filename: 'x.svg',
+      contentType: 'image/png',
+      size: 100,
+    });
+    expect(res.key.endsWith('.png')).toBe(true);
+  });
+
+  it('registerPhoto removes the replaced photo', async () => {
+    existing({ id: 'c1', photoId: 'old' });
+    await service.registerPhoto(TOKEN, {
+      key: 'uploads/connections/c1/uuid-me.png',
+    });
+    expect(media.remove).toHaveBeenCalledWith('old');
   });
 });

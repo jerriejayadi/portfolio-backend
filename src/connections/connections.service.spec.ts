@@ -3,12 +3,16 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { ConnectionsService } from './connections.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { sampleConnection } from './test-fixtures';
+import { MediaService } from '../media/media.service';
+import { ConflictException } from '@nestjs/common';
 
 describe('ConnectionsService', () => {
   let service: ConnectionsService;
   let prisma: any;
+  let media: any;
 
   beforeEach(async () => {
+    media = { remove: jest.fn().mockResolvedValue({ success: true }) };
     prisma = {
       connection: {
         create: jest.fn((args: any) =>
@@ -29,6 +33,7 @@ describe('ConnectionsService', () => {
       providers: [
         ConnectionsService,
         { provide: PrismaService, useValue: prisma },
+        { provide: MediaService, useValue: media },
       ],
     }).compile();
     service = module.get(ConnectionsService);
@@ -180,5 +185,38 @@ describe('ConnectionsService', () => {
     await expect(service.findOne('nope')).rejects.toThrow(
       new NotFoundException('Connection not found'),
     );
+  });
+
+  it('update refuses to clear the consent note of a published entry without consentAt', async () => {
+    existing({ status: 'published', consentNote: 'OK via chat' });
+    await expect(service.update('c1', { consentNote: '' })).rejects.toThrow(
+      'Consent required: add a consent note',
+    );
+    expect(prisma.connection.update).not.toHaveBeenCalled();
+  });
+
+  it('update may clear the consent note when the person accepted the terms', async () => {
+    existing({
+      status: 'published',
+      consentNote: 'OK via chat',
+      consentAt: new Date(),
+    });
+    await service.update('c1', { consentNote: '' });
+    expect(
+      prisma.connection.update.mock.calls[0][0].data.consentNote,
+    ).toBeNull();
+  });
+
+  it('remove deletes the connection photo media too', async () => {
+    existing({ photoId: 'm1' });
+    await service.remove('c1');
+    expect(prisma.connection.delete).toHaveBeenCalled();
+    expect(media.remove).toHaveBeenCalledWith('m1');
+  });
+
+  it('remove keeps going when the photo is still used elsewhere', async () => {
+    existing({ photoId: 'm1' });
+    media.remove.mockRejectedValue(new ConflictException('in use'));
+    await expect(service.remove('c1')).resolves.toEqual({ success: true });
   });
 });
