@@ -9,6 +9,7 @@ import { MediaService } from '../media/media.service';
 import { CONNECTION_INCLUDE, toInviteView } from './connection.mapper';
 import { TERMS_VERSION } from './terms';
 import { removePhoto } from './connections.service';
+import { normalizeSocials } from './socials';
 import { SubmitInviteDto } from './dto/submit-invite.dto';
 import {
   PresignInvitePhotoDto,
@@ -69,6 +70,7 @@ export class InviteService {
         fullName: dto.fullName.trim(),
         role: blankToNull(dto.role),
         githubUsername: blankToNull(dto.githubUsername),
+        ...normalizeSocials(dto),
         testimony: blankToNull(dto.testimony),
         testimonySource: 'self',
         consentAt: now,

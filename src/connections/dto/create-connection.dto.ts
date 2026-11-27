@@ -35,6 +35,31 @@ export class CreateConnectionDto {
   @IsString()
   photoId?: string | null;
 
+  @ApiPropertyOptional({ example: 'https://www.linkedin.com/in/your-name' })
+  @IsOptional()
+  @IsString()
+  linkedin?: string | null;
+
+  @ApiPropertyOptional({ example: 'handle (without @)' })
+  @IsOptional()
+  @IsString()
+  instagram?: string | null;
+
+  @ApiPropertyOptional({ example: 'handle (without @)' })
+  @IsOptional()
+  @IsString()
+  threads?: string | null;
+
+  @ApiPropertyOptional({ example: 'handle (without @)' })
+  @IsOptional()
+  @IsString()
+  x?: string | null;
+
+  @ApiPropertyOptional({ example: 'https://your-site.com' })
+  @IsOptional()
+  @IsString()
+  website?: string | null;
+
   @ApiPropertyOptional({
     description: "The person's own words, relayed by Jerrie",
   })

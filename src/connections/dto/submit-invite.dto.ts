@@ -33,6 +33,31 @@ export class SubmitInviteDto {
   @IsString()
   testimony?: string | null;
 
+  @ApiPropertyOptional({ example: 'https://www.linkedin.com/in/your-name' })
+  @IsOptional()
+  @IsString()
+  linkedin?: string | null;
+
+  @ApiPropertyOptional({ example: 'handle (without @)' })
+  @IsOptional()
+  @IsString()
+  instagram?: string | null;
+
+  @ApiPropertyOptional({ example: 'handle (without @)' })
+  @IsOptional()
+  @IsString()
+  threads?: string | null;
+
+  @ApiPropertyOptional({ example: 'handle (without @)' })
+  @IsOptional()
+  @IsString()
+  x?: string | null;
+
+  @ApiPropertyOptional({ example: 'https://your-site.com' })
+  @IsOptional()
+  @IsString()
+  website?: string | null;
+
   @ApiProperty({
     description: 'Must be true: agreeing to be shown on the site',
   })

@@ -47,9 +47,15 @@ describe('connection mapper', () => {
       'role',
       'avatarUrl',
       'githubUsername',
+      'linkedin',
+      'instagram',
+      'threads',
+      'x',
+      'website',
       'testimony',
       'testimonySource',
       'description',
+      'featured',
     ]);
   });
 

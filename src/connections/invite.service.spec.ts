@@ -247,4 +247,22 @@ describe('InviteService', () => {
     });
     expect(media.remove).toHaveBeenCalledWith('old');
   });
+
+  it('submit stores normalised socials', async () => {
+    existing();
+    await service.submit(
+      TOKEN,
+      submitDto({ x: 'https://x.com/ada_l?s=20', threads: '@ada.l' }),
+    );
+    const data = prisma.connection.update.mock.calls[0][0].data;
+    expect(data.x).toBe('ada_l');
+    expect(data.threads).toBe('ada.l');
+  });
+
+  it('submit with the old terms version 2026-11-26 → BadRequest', async () => {
+    existing();
+    await expect(
+      service.submit(TOKEN, submitDto({ termsVersion: '2026-11-26' })),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
 });

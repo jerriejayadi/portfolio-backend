@@ -219,4 +219,30 @@ describe('ConnectionsService', () => {
     media.remove.mockRejectedValue(new ConflictException('in use'));
     await expect(service.remove('c1')).resolves.toEqual({ success: true });
   });
+
+  it('update rejects a changed instagram once submittedAt is set', async () => {
+    existing({ submittedAt: new Date(), instagram: 'ada' });
+    await expect(
+      service.update('c1', { instagram: 'grace' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('update accepts an unchanged instagram given as @handle once submitted', async () => {
+    existing({ submittedAt: new Date(), instagram: 'ada' });
+    await service.update('c1', { instagram: '@ada', description: 'x' });
+    expect(prisma.connection.update).toHaveBeenCalled();
+  });
+
+  it('create stores normalised socials', async () => {
+    await service.create({
+      fullName: 'Ada',
+      instagram: '@ada',
+      linkedin: 'linkedin.com/in/ada-l/',
+      website: 'https://ada.dev',
+    });
+    const data = prisma.connection.create.mock.calls[0][0].data;
+    expect(data.instagram).toBe('ada');
+    expect(data.linkedin).toBe('https://www.linkedin.com/in/ada-l');
+    expect(data.website).toBe('https://ada.dev');
+  });
 });

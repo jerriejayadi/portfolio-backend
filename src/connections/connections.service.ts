@@ -13,6 +13,7 @@ import {
   toPublicConnection,
 } from './connection.mapper';
 import { newInviteToken } from './invite-token';
+import { normalizeSocials } from './socials';
 import { CreateConnectionDto } from './dto/create-connection.dto';
 import { UpdateConnectionDto } from './dto/update-connection.dto';
 import { PublishConnectionDto } from './dto/publish-connection.dto';
@@ -46,6 +47,11 @@ const PERSON_FIELDS = [
   'role',
   'githubUsername',
   'photoId',
+  'linkedin',
+  'instagram',
+  'threads',
+  'x',
+  'website',
 ] as const;
 
 @Injectable()
@@ -85,6 +91,7 @@ export class ConnectionsService {
         fullName: dto.fullName.trim(),
         role: blankToNull(dto.role),
         githubUsername: blankToNull(dto.githubUsername),
+        ...normalizeSocials(dto),
         photoId: blankToNull(dto.photoId),
         testimony,
         testimonySource: testimony ? 'relayed' : null,
@@ -102,11 +109,16 @@ export class ConnectionsService {
   async update(id: string, dto: UpdateConnectionDto) {
     const current = await this.getRow(id);
     const data: Record<string, unknown> = {};
+    const socials = normalizeSocials(dto);
 
     for (const field of PERSON_FIELDS) {
       if (dto[field] === undefined) continue;
       const next =
-        field === 'fullName' ? dto.fullName!.trim() : blankToNull(dto[field]);
+        field === 'fullName'
+          ? dto.fullName!.trim()
+          : field in socials
+            ? socials[field as keyof typeof socials]
+            : blankToNull(dto[field]);
       if (next === current[field]) continue;
       if (current.submittedAt) {
         throw new BadRequestException(
