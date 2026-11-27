@@ -74,18 +74,6 @@ jobs:
     timeout-minutes: 3
 
     steps:
-      - name: Trigger Dokploy deploy
-        run: |
-          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" \
-            -X POST "${{ secrets.DOKPLOY_WEBHOOK_URL }}")
-          # Accept any 2xx — Dokploy may answer 200 or 204 depending on version.
-          if [ "$HTTP_CODE" -ge 200 ] && [ "$HTTP_CODE" -lt 300 ]; then
-            echo "✅ Dokploy deploy triggered (HTTP $HTTP_CODE)"
-          else
-            echo "⚠️ Dokploy returned HTTP $HTTP_CODE"
-            exit 1
-          fi
-          
       - name: Join Tailscale
         uses: tailscale/github-action@v3
         with:
@@ -95,8 +83,12 @@ jobs:
 
       - name: Trigger Dokploy deploy (home server)
         run: |
-          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" \
-            -X POST "${{ secrets.DOKPLOY_HOME_WEBHOOK_URL }}")
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 \
+            -X POST "${{ secrets.DOKPLOY_HOME_WEBHOOK_URL }}") || {
+            echo "❌ Could not reach home server Dokploy (curl exit code $?)"
+            exit 1
+          }
+          # Accept any 2xx — Dokploy may answer 200 or 204 depending on version.
           if [ "$HTTP_CODE" -ge 200 ] && [ "$HTTP_CODE" -lt 300 ]; then
             echo "✅ Home server deploy triggered (HTTP $HTTP_CODE)"
           else
