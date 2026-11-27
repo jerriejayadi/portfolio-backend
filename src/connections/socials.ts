@@ -20,7 +20,25 @@ const HANDLE_HOSTS: Record<HandleKind, string[]> = {
   x: ['x.com', 'www.x.com', 'twitter.com', 'www.twitter.com'],
 };
 
-const LINKEDIN_HOSTS = ['linkedin.com', 'www.linkedin.com'];
+/** First path segments that are pages, not profiles (a pasted post link). */
+const RESERVED_SEGMENTS: Record<HandleKind, string[]> = {
+  instagram: ['p', 'reel', 'reels', 'stories', 'explore', 'tv', 'accounts'],
+  threads: ['t', 'search'],
+  x: [
+    'i',
+    'home',
+    'intent',
+    'search',
+    'hashtag',
+    'explore',
+    'settings',
+    'share',
+  ],
+};
+
+/** linkedin.com and its country subdomains (www., id., uk., …). */
+const isLinkedinHost = (host: string) =>
+  host === 'linkedin.com' || host.endsWith('.linkedin.com');
 const LINKEDIN_SLUG = /^[A-Za-z0-9-]{3,100}$/;
 const LINKEDIN_MESSAGE = 'linkedin must be a linkedin.com/in/ profile URL';
 const WEBSITE_MESSAGE = 'website must be an https:// URL';
@@ -52,6 +70,7 @@ export function normalizeHandle(
   const url = raw.includes('/') ? parseUrl(raw) : null;
   if (url && HANDLE_HOSTS[kind].includes(url.hostname.toLowerCase())) {
     handle = url.pathname.split('/').filter(Boolean)[0] ?? '';
+    if (RESERVED_SEGMENTS[kind].includes(handle.toLowerCase())) handle = '';
   }
   handle = handle.replace(/^@/, '');
   if (!HANDLE_PATTERN[kind].test(handle)) {
@@ -69,7 +88,7 @@ export function normalizeLinkedin(
   const [section, slug] = url ? url.pathname.split('/').filter(Boolean) : [];
   if (
     !url ||
-    !LINKEDIN_HOSTS.includes(url.hostname.toLowerCase()) ||
+    !isLinkedinHost(url.hostname.toLowerCase()) ||
     section !== 'in' ||
     !slug ||
     !LINKEDIN_SLUG.test(slug)

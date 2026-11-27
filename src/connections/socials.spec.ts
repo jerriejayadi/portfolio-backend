@@ -78,4 +78,27 @@ describe('socials normalisers', () => {
   it('website keeps a trimmed https URL', () => {
     expect(normalizeWebsite(' https://ada.dev ')).toBe('https://ada.dev');
   });
+
+  it('linkedin country subdomain → canonical URL', () => {
+    expect(normalizeLinkedin('https://id.linkedin.com/in/ada-l')).toBe(
+      'https://www.linkedin.com/in/ada-l',
+    );
+  });
+
+  it('linkedin lookalike host → 400', () => {
+    expect(() => normalizeLinkedin('https://evillinkedin.com/in/ada-l')).toThrow(
+      'linkedin must be a linkedin.com/in/ profile URL',
+    );
+  });
+
+  it.each([
+    ['https://www.instagram.com/p/C1abc/', 'instagram'],
+    ['instagram.com/reel/xyz', 'instagram'],
+    ['https://x.com/i/status/1', 'x'],
+    ['https://x.com/intent/follow?screen_name=ada', 'x'],
+  ] as const)('post/system URL %p is not a profile → 400', (input, kind) => {
+    expect(() => normalizeHandle(input, kind)).toThrow(
+      `${kind} is not a valid handle`,
+    );
+  });
 });
