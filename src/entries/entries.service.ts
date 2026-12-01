@@ -53,6 +53,8 @@ export class EntriesService {
           published,
           publishedAt: published ? new Date() : null,
           year: dto.year ?? null,
+          featured: dto.featured ?? false,
+          order: dto.order ?? 0,
           tags: {
             create: tagRows.map((t, i) => ({ tagId: t.id, order: i })),
           },
@@ -110,6 +112,8 @@ export class EntriesService {
     if (dto.liveUrl !== undefined) data.liveUrl = normalizeUrl(dto.liveUrl);
     if (dto.status !== undefined) data.status = dto.status as EntryStatus;
     if (dto.year !== undefined) data.year = dto.year;
+    if (dto.featured !== undefined) data.featured = dto.featured;
+    if (dto.order !== undefined) data.order = dto.order;
     if (dto.published !== undefined) {
       data.published = dto.published;
       if (dto.published && !existing.publishedAt) {
@@ -172,6 +176,18 @@ export class EntriesService {
     return this.findOneAdmin(id);
   }
 
+  async reorder(items: { id: string; order: number }[]) {
+    await this.prisma.$transaction(
+      items.map((item) =>
+        this.prisma.entry.update({
+          where: { id: item.id },
+          data: { order: item.order },
+        }),
+      ),
+    );
+    return { success: true as const };
+  }
+
   async remove(id: string): Promise<{ success: true }> {
     const existing = await this.prisma.entry.findUnique({ where: { id } });
     if (!existing) {
@@ -203,7 +219,7 @@ export class EntriesService {
       this.prisma.entry.findMany({
         where,
         include: entryInclude,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ order: 'asc' }, { createdAt: 'desc' }],
         skip,
         take,
       }),
@@ -225,7 +241,11 @@ export class EntriesService {
       this.prisma.entry.findMany({
         where,
         include: entryInclude,
-        orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
+        orderBy: [
+          { order: 'asc' },
+          { publishedAt: 'desc' },
+          { createdAt: 'desc' },
+        ],
         skip,
         take,
       }),

@@ -28,6 +28,8 @@ export function toEntryResponse(entry: EntryWithRelations) {
     status: entry.status,
     published: entry.published,
     year: entry.year,
+    featured: entry.featured,
+    order: entry.order,
     publishedAt: entry.publishedAt,
     createdAt: entry.createdAt,
     updatedAt: entry.updatedAt,

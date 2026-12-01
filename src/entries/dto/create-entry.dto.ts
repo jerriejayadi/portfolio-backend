@@ -80,6 +80,22 @@ export class CreateEntryDto {
   @IsInt()
   year?: number;
 
+  @ApiPropertyOptional({
+    default: false,
+    description: 'Show in the home list view\'s selected-work strip',
+  })
+  @IsOptional()
+  @IsBoolean()
+  featured?: boolean;
+
+  @ApiPropertyOptional({
+    default: 0,
+    description: 'Display order within the type; lower comes first',
+  })
+  @IsOptional()
+  @IsInt()
+  order?: number;
+
   @ApiPropertyOptional({ type: [String], description: 'Tag names' })
   @IsOptional()
   @IsArray()

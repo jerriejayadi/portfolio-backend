@@ -15,6 +15,7 @@ import { EntriesService } from './entries.service';
 import { CreateEntryDto } from './dto/create-entry.dto';
 import { UpdateEntryDto } from './dto/update-entry.dto';
 import { QueryEntriesDto } from './dto/query-entries.dto';
+import { ReorderEntriesDto } from './dto/reorder-entries.dto';
 
 @ApiTags('Entries')
 @ApiBearerAuth()
@@ -27,6 +28,13 @@ export class EntriesController {
   @ApiOperation({ summary: 'List all entries (incl. drafts)' })
   list(@Query() query: QueryEntriesDto) {
     return this.entriesService.listAdmin(query);
+  }
+
+  // Declared before ':id' so "reorder" is never read as an id.
+  @Patch('reorder')
+  @ApiOperation({ summary: 'Set the display order of entries' })
+  reorder(@Body() dto: ReorderEntriesDto) {
+    return this.entriesService.reorder(dto.items);
   }
 
   @Get(':id')

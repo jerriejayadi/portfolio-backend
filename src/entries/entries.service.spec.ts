@@ -18,6 +18,8 @@ const sampleEntry = (over: any = {}) => ({
   status: 'DELIVERED',
   published: false,
   year: null,
+  featured: false,
+  order: 0,
   publishedAt: null,
   createdAt: new Date(),
   updatedAt: new Date(),
@@ -172,6 +174,46 @@ describe('EntriesService', () => {
     });
   });
 
+  it('create defaults featured to false and order to 0', async () => {
+    await service.create({
+      type: 'PROJECT',
+      title: 'X',
+      status: 'DELIVERED',
+    } as any);
+    const arg = prisma.entry.create.mock.calls[0][0];
+    expect(arg.data.featured).toBe(false);
+    expect(arg.data.order).toBe(0);
+  });
+
+  it('update sets featured and order only when provided', async () => {
+    prisma.entry.findUnique.mockResolvedValue(sampleEntry());
+    prisma.entry.update.mockResolvedValue(sampleEntry());
+    await service.update('e1', { featured: true } as any);
+    const data = prisma.entry.update.mock.calls[0][0].data;
+    expect(data.featured).toBe(true);
+    expect(data).not.toHaveProperty('order');
+  });
+
+  describe('reorder', () => {
+    it('writes each order in one transaction', async () => {
+      prisma.entry.update.mockResolvedValue(sampleEntry());
+      const res = await service.reorder([
+        { id: 'a', order: 0 },
+        { id: 'b', order: 1 },
+      ]);
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.entry.update).toHaveBeenCalledWith({
+        where: { id: 'a' },
+        data: { order: 0 },
+      });
+      expect(prisma.entry.update).toHaveBeenCalledWith({
+        where: { id: 'b' },
+        data: { order: 1 },
+      });
+      expect(res).toEqual({ success: true });
+    });
+  });
+
   describe('remove', () => {
     it('throws NotFound when missing', async () => {
       prisma.entry.findUnique.mockResolvedValue(null);
@@ -199,6 +241,7 @@ describe('EntriesService', () => {
       const arg = prisma.entry.findMany.mock.calls[0][0];
       expect(arg.where.type).toBe('PROJECT');
       expect(arg.where.OR).toBeDefined(); // title/summary contains
+      expect(arg.orderBy[0]).toEqual({ order: 'asc' });
       expect(arg.skip).toBe(5);
       expect(arg.take).toBe(5);
       expect(res).toEqual({
@@ -216,6 +259,7 @@ describe('EntriesService', () => {
       const arg = prisma.entry.findMany.mock.calls[0][0];
       expect(arg.where.published).toBe(true);
       expect(arg.where.tags).toEqual({ some: { tag: { slug: 'react' } } });
+      expect(arg.orderBy[0]).toEqual({ order: 'asc' });
     });
 
     it('findPublishedBySlug throws NotFound when no published match', async () => {
