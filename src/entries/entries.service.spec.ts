@@ -38,6 +38,7 @@ describe('EntriesService', () => {
       entry: {
         create: jest.fn().mockResolvedValue(sampleEntry()),
         findUnique: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue(null),
         findMany: jest.fn().mockResolvedValue([]),
         count: jest.fn().mockResolvedValue(0),
         update: jest.fn(),
@@ -174,7 +175,8 @@ describe('EntriesService', () => {
     });
   });
 
-  it('create defaults featured to false and order to 0', async () => {
+  it('create defaults featured to false and order to 0 for the first entry', async () => {
+    prisma.entry.findFirst = jest.fn().mockResolvedValue(null);
     await service.create({
       type: 'PROJECT',
       title: 'X',
@@ -183,6 +185,33 @@ describe('EntriesService', () => {
     const arg = prisma.entry.create.mock.calls[0][0];
     expect(arg.data.featured).toBe(false);
     expect(arg.data.order).toBe(0);
+  });
+
+  it('create puts a new entry above the rest of its type', async () => {
+    prisma.entry.findFirst = jest.fn().mockResolvedValue({ order: -2 });
+    await service.create({
+      type: 'PROJECT',
+      title: 'X',
+      status: 'DELIVERED',
+    } as any);
+    expect(prisma.entry.findFirst).toHaveBeenCalledWith({
+      where: { type: 'PROJECT' },
+      orderBy: { order: 'asc' },
+      select: { order: true },
+    });
+    expect(prisma.entry.create.mock.calls[0][0].data.order).toBe(-3);
+  });
+
+  it('create keeps an explicit order', async () => {
+    prisma.entry.findFirst = jest.fn();
+    await service.create({
+      type: 'PROJECT',
+      title: 'X',
+      status: 'DELIVERED',
+      order: 5,
+    } as any);
+    expect(prisma.entry.findFirst).not.toHaveBeenCalled();
+    expect(prisma.entry.create.mock.calls[0][0].data.order).toBe(5);
   });
 
   it('update sets featured and order only when provided', async () => {

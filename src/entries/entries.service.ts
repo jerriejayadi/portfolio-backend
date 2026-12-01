@@ -39,6 +39,7 @@ export class EntriesService {
       : [];
     const published = dto.published ?? false;
     const galleryMediaIds = [...new Set(dto.galleryMediaIds ?? [])];
+    const order = dto.order ?? (await this.topOrder(dto.type as EntryType));
     try {
       const entry = await this.prisma.entry.create({
         data: {
@@ -54,7 +55,7 @@ export class EntriesService {
           publishedAt: published ? new Date() : null,
           year: dto.year ?? null,
           featured: dto.featured ?? false,
-          order: dto.order ?? 0,
+          order,
           tags: {
             create: tagRows.map((t, i) => ({ tagId: t.id, order: i })),
           },
@@ -76,6 +77,19 @@ export class EntriesService {
       }
       throw e;
     }
+  }
+
+  /**
+   * A new entry goes above every other entry of its type, with an order of its
+   * own, so it never ties with an existing one.
+   */
+  private async topOrder(type: EntryType) {
+    const first = await this.prisma.entry.findFirst({
+      where: { type },
+      orderBy: { order: 'asc' },
+      select: { order: true },
+    });
+    return first ? first.order - 1 : 0;
   }
 
   async findOneAdmin(id: string) {
@@ -241,11 +255,8 @@ export class EntriesService {
       this.prisma.entry.findMany({
         where,
         include: entryInclude,
-        orderBy: [
-          { order: 'asc' },
-          { publishedAt: 'desc' },
-          { createdAt: 'desc' },
-        ],
+        // Same order as the admin list, so the site matches the Studio.
+        orderBy: [{ order: 'asc' }, { createdAt: 'desc' }],
         skip,
         take,
       }),
